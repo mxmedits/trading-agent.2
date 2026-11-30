@@ -644,7 +644,7 @@ class Engine:
                 x["brake"] = "profit brake"
             if x["brake"]:
                 self.say("brake", {"bot": p["bot"], "brake": x["brake"], "pnl": x["pnl"], "n": x["n"]})
-        self.say("close", tr)
+        self.say("close", tr, p)
         return tr
 
 
@@ -976,6 +976,7 @@ class Desk:
         self.book = self.st.setdefault("book", {})
         self.changed = False
         self.brakes = []
+        self.cur_series = {}
 
     def active(self, cfg):
         r = self.r
@@ -997,9 +998,19 @@ class Desk:
             return "Starts at 8:00 AM New York"
         return "Trades 8:00 AM to %s New York on market days" % ("12:55 PM" if r.today.isoformat() in EARLY_CLOSE else "3:55 PM")
 
-    def say(self, what, x):
+    def say(self, what, x, p=None):
         fl = self.r.floor
         self.changed = True
+        book = getattr(self.r, "chartbook", None)
+        if book is not None and what in ("open", "close"):
+            try:
+                import charts
+                pos = x if what == "open" else p
+                bars, ind = self.cur_series.get(pos["sym"], (None, None))
+                if bars:
+                    book.put(pos["id"], charts.minute_chart(pos, bars, ind, None if what == "open" else x), self.r.now)
+            except Exception as e:
+                log("Bot chart skipped: %s" % e)
         if what == "close":
             name = BOTS[x["bot"]]["name"]
             if x["inst"] == "option":
@@ -1072,6 +1083,7 @@ class Desk:
                 view.update({"status": "No 1-minute prices from Yahoo this check", "live": True})
                 continue
             eng.skips.pop(k, None)
+            self.cur_series = series
             eng.run(k, cfg, series, enter_from=now_t - CATCHUP * 60, now_t=now_t)
             self.view(k, cfg, ctl, series, view, eng, now_t)
         book["trades"] = book.get("trades", [])[-200:]

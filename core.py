@@ -1249,8 +1249,8 @@ def empty_state(start=START_CAD):
 
 
 class LocalStore:
-    def __init__(self, path):
-        self.path = path
+    def __init__(self, path, compact=False):
+        self.path, self.compact = path, compact
 
     def load(self):
         if not os.path.exists(self.path):
@@ -1261,14 +1261,17 @@ class LocalStore:
     def save(self, state, version, message):
         tmp = self.path + ".tmp"
         with open(tmp, "w") as f:
-            json.dump(state, f, indent=1, sort_keys=True)
+            if self.compact:
+                json.dump(state, f, separators=(",", ":"))
+            else:
+                json.dump(state, f, indent=1, sort_keys=True)
         os.replace(tmp, self.path)
         return True, "saved to %s" % self.path
 
 
 class GitHubStore:
-    def __init__(self, repo, token, path=STATE_PATH, branch="main"):
-        self.repo, self.token, self.path, self.branch = repo, token, path, branch
+    def __init__(self, repo, token, path=STATE_PATH, branch="main", compact=False):
+        self.repo, self.token, self.path, self.branch, self.compact = repo, token, path, branch, compact
 
     def _h(self):
         return {"Authorization": "Bearer " + self.token, "Accept": "application/vnd.github+json",
@@ -1289,8 +1292,8 @@ class GitHubStore:
         return json.loads(raw), d["sha"]
 
     def save(self, state, version, message):
-        body = {"message": message, "branch": self.branch,
-                "content": base64.b64encode(json.dumps(state, indent=1, sort_keys=True).encode()).decode()}
+        text = json.dumps(state, separators=(",", ":")) if self.compact else json.dumps(state, indent=1, sort_keys=True)
+        body = {"message": message, "branch": self.branch, "content": base64.b64encode(text.encode()).decode()}
         if version:
             body["sha"] = version
         url = "https://api.github.com/repos/%s/contents/%s" % (self.repo, self.path)

@@ -34,6 +34,7 @@ from live import LiveDesk
 from floor import Floor, fail_words
 import intraday
 import strategies
+import charts
 
 
 def kind_group(kind):
@@ -106,6 +107,7 @@ class Run:
         self.stock_regime = self.crypto_regime = "cautious"
         self.btc24 = 0.0
         self.live = None
+        self.chartbook = None   # charts.ChartBook, set by cmd_run
         self.floor = Floor(state, now)
 
     # ---------------------------------------------------------- prices
@@ -304,6 +306,7 @@ class Run:
             "costsCad": r2(fees * (fx if p.get("currency") == "USD" else 1)), "setup": p.get("setup"),
             "reason": reason, "pnlCad": r2(pnl), "r": round(r, 2), "closedOn": self.today.isoformat()})
         self.floor_exit(p, side_lbl, px, reason, pnl, r)
+        self.chart_close(pid, p, px, reason, pnl, pnl / p["costCad"] * 100 if p.get("costCad") else None)
         self.events.append("%s %s (%s): %s%s" % ("Covered" if side_lbl == "COVER" else "Sold", p["symbol"], reason,
                                                  "+" if pnl >= 0 else "", money(pnl)))
         log("%s %s at %.4f: %s, P&L %s (%.2fR)" % (side_lbl, p["symbol"], px, reason, money(pnl), r))
@@ -1519,6 +1522,58 @@ class Run:
                                                            ", and hit the -15% stop" if live["halted"] else "", one["avgR"], one["returnPct"]),
                            to="pm", kind="meeting")
 
+    # ---------------------------------------------------------- trade charts (charts.py, docs/charts.json)
+    def chart_index(self):
+        return self.s.setdefault("charts", {"open": {}})
+
+    @addon(None)
+    def chart_open(self, pid, p, passed=None):
+        if self.replay_now or not self.chartbook:
+            return
+        cid = charts.chart_id(pid, p)
+        bars = charts.daily_bars(charts.position_ysym(p), p["kind"] == "crypto")
+        self.chartbook.put(cid, charts.daily_chart(dict(p, pid=pid, passed=passed or []), bars), self.now)
+        self.chart_index()["open"][cid] = self.today.isoformat()
+
+    @addon(None)
+    def chart_close(self, pid, p, px, reason, pnl, pct):
+        if self.replay_now or not self.chartbook:
+            return
+        cid = charts.chart_id(pid, p)
+        prev = self.chartbook.get(cid) or {}
+        bars = charts.daily_bars(charts.position_ysym(p), p["kind"] == "crypto")
+        day = (self.now.date() if p["kind"] == "crypto" else self.today).isoformat()
+        ch = charts.daily_chart(dict(p, pid=pid, passed=prev.get("passedRules") or []), bars, day, px, reason, pnl, pct)
+        self.chartbook.put(cid, ch, self.now)
+        self.chart_index()["open"].pop(cid, None)
+        self.chart_index()["closedCount"] = self.chart_index().get("closedCount", 0) + 1
+
+    @addon(None)
+    def charts_refresh(self):
+        """Each open position's chart once a day after the close, and any open position without one."""
+        if self.replay_now or not self.chartbook:
+            return
+        idx = self.chart_index()
+        after = not self.market_day or self.hm >= 16 * 60 + 5
+        for pid, p in list(self.s["positions"].items()):
+            cid = charts.chart_id(pid, p)
+            have = idx["open"].get(cid)
+            if have and (have == self.today.isoformat() or not after):
+                continue
+            bars = charts.daily_bars(charts.position_ysym(p), p["kind"] == "crypto")
+            prev = self.chartbook.get(cid) or {}
+            self.chartbook.put(cid, charts.daily_chart(dict(p, pid=pid, passed=prev.get("passedRules") or []), bars), self.now)
+            idx["open"][cid] = self.today.isoformat()
+            self.scanned = True
+        live = {charts.chart_id(pid, p) for pid, p in self.s["positions"].items()}
+        for cid in [c for c in idx["open"] if "@" in c and c not in live and not c.startswith(tuple(intraday.BOTS))]:
+            idx["open"].pop(cid, None)
+
+    def open_chart_ids(self):
+        ids = {charts.chart_id(pid, p) for pid, p in self.s["positions"].items()}
+        ids |= {p["id"] for p in self.ib_positions()}
+        return ids
+
     # ---------------------------------------------------------- the RSI(5) pullback strategy (strategies.py)
     def strat(self):
         st = self.s.setdefault("strategies", {}).setdefault(strategies.KEY, {})
@@ -1695,7 +1750,9 @@ class Run:
         why = "RSI(5) pullback: 5-day RSI %.0f after 3 down days, price above its 200-day average %s" % (rt, self.px(sma))
         passed = ["Buying allowed now", "Not already held", "No earnings block", "Position count", "Size within limit",
                   "Cash or margin available", "Daily loss limit", "Total open risk", "Trades today and this week", "Not the same bet"]
+        self.signal_day = self.today.isoformat() if self.hm >= 15 * 60 else prev_trading_day(self.today).isoformat()
         self.enter(c, kind, strategies.KEY, price, stop, None, loss, {"source": "since-inception backtest"}, passed, None, why=why)
+        self.signal_day = None
         st = self.strat()
         st["trades"] = st.get("trades", 0) + 1
         return True
@@ -1770,8 +1827,10 @@ class Run:
             return "the trade limit is reached"
         c["value"] = value
         why = "RSI(5) pullback: 5-day RSI %.0f after 3 down days, price above its 200-day average %s" % (rt, self.px(sma))
+        self.signal_day = (self.now.date() - dt.timedelta(days=1)).isoformat()
         self.enter(c, "crypto", strategies.KEY, price, price * (1 - strategies.STOP), None, loss,
                    {"source": "since-inception backtest"}, ["Buying allowed now", "Position count", "Total open risk"], None, why=why)
+        self.signal_day = None
         return True
 
     @addon(None)
@@ -2174,6 +2233,8 @@ class Run:
             if tsx:
                 p.update({"sleeve": "cad", "currency": "CAD", "market": "TSX"})
             label, fillpx, cost_fee = "%s %s %s" % (verb, money(value), sym), fill, value * slip
+        if getattr(self, "signal_day", None):
+            p["signalDay"] = self.signal_day
         self.s["positions"][pid] = p
         if self.live and target:   # real-money mirroring only for trades with a target (the strategy sells on its own rule)
             if inst == "crypto":
@@ -2192,6 +2253,7 @@ class Run:
             "ticket": c.get("ticket"), "sizedBy": (c.get("sizing") or {}).get("bound_by"),
             "replay": {"pTarget": rep.get("pTarget"), "pStop": rep.get("pStop"), "meanR": rep.get("meanR"), "source": rep.get("source")}})
         self.floor_fill(p, trade_side, units)
+        self.chart_open(pid, p, passed)
         self.events.append("%s (%s)" % (label, why) if why else "%s (%s, score %d)" % (label, SETUP_NAMES.get(setup, setup), c["score"]))
         log("%s %s: entry %.4f, stop %.4f, target %s" % (trade_side, p["symbol"], p["entryPrice"], p["stopPrice"],
                                                        "%.4f" % p["targetPrice"] if p.get("targetPrice") else "none (sells on its rule)"))
@@ -2260,6 +2322,7 @@ class Run:
         self.pack_clock()
         self.intraday_bots()
         self.strategy_trade()
+        self.charts_refresh()
         if self.type == "OPEN":
             self.floor_meeting("open")
         if self.etf_due:
@@ -2427,6 +2490,7 @@ def cmd_run(a):
         return 1
     state = migrate(state, now)
     run = Run(state, cfg, now, a.dry_run, a.mode)
+    run.chartbook = charts.ChartBook(store)
     if a.now:
         run.replay_now = now
     slot = "%s %s" % (run.today, run.type)
@@ -2452,6 +2516,12 @@ def cmd_run(a):
     if not ok:
         notify(topic, "Trading agent: not saved", msg, False)
         return 1
+    if run.chartbook.changed:
+        try:
+            run.chartbook.prune(run.open_chart_ids())
+            log(run.chartbook.save("Charts %s %s" % (slot, now.strftime("%H:%MZ")))[1])
+        except Exception as e:
+            log("Charts not saved: %s" % e)
     tail = " | Value %s vs buy-and-hold %s" % (money(f["equityCad"]), money(f["benchmarkCad"]))
     if run.events:
         notify(topic, "Trading agent", " | ".join(run.events)[:600] + tail, False)

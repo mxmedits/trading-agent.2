@@ -64,6 +64,9 @@ button{font:inherit;color:inherit}
 [hidden]{display:none !important}
 
 /* header */
+.toplinks{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.chartlink{grid-column:1 / -1;font-size:13px;text-decoration:none;color:var(--agent)}
+.tolink{font-size:13px;font-weight:500;text-decoration:none;border:1px solid var(--ring);background:var(--surface);padding:4px 11px;border-radius:999px;color:var(--ink2)}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:6px 0 4px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:17px}
 .brand svg{width:26px;height:26px;flex:none}
@@ -332,7 +335,8 @@ details.trade dd{margin:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhe
       <svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="7" fill="var(--agent)"/><path d="M5 17.5l4.5-5 3.5 3 7.5-8" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="20.5" cy="7.5" r="1.8" fill="#fff"/></svg>
       Trading agent
     </div>
-    <div class="live" id="live"><span class="dot" id="dot"></span><span id="liveText">Loading the agent's records</span></div>
+    <div class="toplinks"><a class="tolink" href="charts.html">Strategy charts</a>
+    <div class="live" id="live"><span class="dot" id="dot"></span><span id="liveText">Loading the agent's records</span></div></div>
   </div>
   <div class="chips" id="chips"></div>
   <p class="status" id="status" hidden></p>
@@ -380,6 +384,7 @@ details.trade dd{margin:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhe
       </div>
     </div>
     <h3 class="h3">Trades</h3>
+    <p class="sub" style="margin:0"><a href="charts.html">See each trade on its strategy chart</a></p>
     <p class="sub" id="botTradesSub" style="margin-bottom:4px">Tap a trade to see why it bought</p>
     <div class="trades2" id="botTrades"><p class="empty">No trades yet.</p></div>
     <h3 class="h3">Controls</h3>
@@ -394,7 +399,7 @@ details.trade dd{margin:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhe
     <div class="bots-head">
       <div>
         <h2 id="hStrat">RSI(5) pullback</h2>
-        <p class="sub" id="stratSub">Buys short dips in long uptrends, across the whole market</p>
+        <p class="sub" id="stratSub">Buys short dips in long uptrends, across the whole market · <a href="charts.html">every trade's chart</a></p>
       </div>
       <div class="bots-total" id="stratHead"></div>
     </div>
@@ -918,6 +923,7 @@ details.trade dd{margin:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhe
       if (fc && !fc.missing && fc.revGrowth != null && (p.kind === "stock" || p.kind === "option"))
         it.appendChild(el("div", "s", "Filed: sales " + sp0(fc.revGrowth) + (fc.epsGrowth != null ? ", EPS " + sp0(fc.epsGrowth) : "") + (fc.opMargin != null ? ", margin " + Math.round(fc.opMargin) + "%" : "")));
       var rb = rangeBar(p); if (rb) it.appendChild(rb);
+      if (p._pid){ var cl = el("a", "s chartlink", "See it on its strategy chart"); cl.href = "charts.html#c-" + (p._pid + "@" + (p.entryTime || p.entryDate)).replace(/[^A-Za-z0-9_-]/g, "_"); it.appendChild(cl); }
       box.appendChild(it);
     });
   }
@@ -1463,7 +1469,7 @@ details.trade dd{margin:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhe
     showMoney(st, f);
     showRisk(st, f);
     showReal(st.live);
-    showPositions(vals(st.positions), st.facts);
+    showPositions(Object.keys(st.positions || {}).map(function(k){ return Object.assign({_pid: k}, st.positions[k]); }), st.facts);
     dailyChart(st.nav || []);
     setupChart(f.stats);
     showBacktest(st.backtest);

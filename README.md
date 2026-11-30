@@ -77,6 +77,20 @@ Six bots run the 1-minute rules from Nick Fischer's "QQQ bots" reel, one per mar
 
 Change the controls in `config.json` under `"intraday"`, e.g. `{"controls": {"risk": "low", "style": "trend"}, "bots": {"crypto": {"on": false}}}`.
 
+## Strategy charts
+
+**Page:** https://mxmedits.github.io/trading-agent.2/charts.html (linked from the main page as "Strategy charts").
+Every trade is drawn on the chart of the strategy that made it, the moment it's made, and again when it closes:
+
+- RSI(5) pullback: daily price with the 200-day average, the RSI(5) pane with its 30 / 50 / 60 lines and the four
+  readings it used circled, the safety stop, and the rules ticked off with their values.
+- Intraday bots: the 1-minute chart with EMA 9 / 21 / 50 and VWAP, RSI(14) with the 25 / 75 limits, the stop and
+  quick target, and the setup, EMA order, VWAP gap and RSI at the buy.
+- Daily setups: daily price with the 20- and 50-day averages, RSI(14), stop and target, and the rule checks it passed.
+
+Charts are saved to `docs/charts.json` (open trades plus the last 30 closed per strategy), apart from the main records.
+A new strategy only needs a chart builder in `charts.py`; the page draws any chart in that shape.
+
 ## RSI(5) pullback strategy
 
 From quantifiedstrategies.com, run on the whole market: every liquid US stock and ETF (about 1,800 a day), the TSX
@@ -164,12 +178,14 @@ To stop it: **Actions → agent → ⋯ → Disable workflow**.
 | `agent.py` | the trading logic: one run per call |
 | `backtest.py` | the two-year backtest of the agent's own daily rules |
 | `intraday.py` | the six intraday bots (the reel's 1-minute rules) and their one-month backtest |
+| `charts.py` | each trade's strategy chart, saved to `docs/charts.json` for `docs/charts.html` |
 | `strategies.py` | the RSI(5) pullback strategy: rules, the morning list, the close check and the since-inception test |
 | `floor.py` | the trading floor: the nine desks and what they say to each other |
 | `core.py` | clock, free data sources, judgement, paper-trading maths, storage, alerts |
 | `config.json` | fallback lists and the names used to match headlines |
 | `docs/state.json` | everything it knows: cash, holdings, trades, history (written by each run) |
 | `docs/index.html` | the page (published from the `gh-pages` branch) |
+| `docs/charts.html` | the strategy charts page (also on `gh-pages`) |
 | `.github/workflows/agent.yml` | the schedule |
 | `requirements.txt` | the news model's libraries (installed on GitHub's computer) |
 | `pack/` | all eleven [Day Trader skill pack](https://github.com/Jakeschincariol/day-trader-skill) tools (MIT, commit `3d0f4ef`) |
