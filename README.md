@@ -77,6 +77,26 @@ Six bots run the 1-minute rules from Nick Fischer's "QQQ bots" reel, one per mar
 
 Change the controls in `config.json` under `"intraday"`, e.g. `{"controls": {"risk": "low", "style": "trend"}, "bots": {"crypto": {"on": false}}}`.
 
+## RSI(5) pullback strategy
+
+From quantifiedstrategies.com, run on the whole market: every liquid US stock and ETF (about 1,800 a day), the TSX
+list and the top 100 coins. Buy at the close when the 5-day RSI is under 30 after falling three days in a row, from
+under 60 three days earlier, with the price above its 200-day average. Sell at the close when the 5-day RSI is back
+over 50. The agent adds a 15% safety stop and a 20-trading-day limit (the original has neither).
+
+- Each market morning it reads a year of daily closes for every liquid symbol and keeps the ones two days into a
+  pullback; at 3:50 PM New York it checks them with live prices (12:50 PM on early-close days). Coins are checked after
+  midnight UTC, when their day closes. If a close check is missed, yesterday's signals are acted on at the next open.
+- Same account rules as every trade: 5% risk at the stop, 25% of the sleeve per position, six stock/ETF slots,
+  4 entries a day, the 15% open-risk cap, no stock held into earnings, no repeat of a bet already held.
+- Most oversold first when there are more signals than free slots. Not switched off by the 8-trade rule.
+
+**Since-inception test** (Nov 30 2026, 402 of today's most traded symbols, every day Yahoo has, 0.1% cost each way,
+0.8% for coins): about 30,000 trades, 71% winners, +0.6% a trade. SPY alone since 1993: 92 trades, 89% winners,
++1.3% a trade. Bitcoin since 2014: 40 trades, 70% winners. As one account holding six at a time since 1994: +16% a
+year with a worst drop of 41% (S&P 500: +10.7%, 55%), but since 2015 only +8.4% a year against the S&P's +13%. The
+list is today's survivors, so the past looks better than it was. It reruns every other Sunday; results show on the page.
+
 ## Risk and the backtest
 
 Each trade risks up to 5% of the account (your choice, Nov 18 2026), with at most 15% at risk across all open trades.
@@ -144,6 +164,7 @@ To stop it: **Actions → agent → ⋯ → Disable workflow**.
 | `agent.py` | the trading logic: one run per call |
 | `backtest.py` | the two-year backtest of the agent's own daily rules |
 | `intraday.py` | the six intraday bots (the reel's 1-minute rules) and their one-month backtest |
+| `strategies.py` | the RSI(5) pullback strategy: rules, the morning list, the close check and the since-inception test |
 | `floor.py` | the trading floor: the nine desks and what they say to each other |
 | `core.py` | clock, free data sources, judgement, paper-trading maths, storage, alerts |
 | `config.json` | fallback lists and the names used to match headlines |

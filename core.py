@@ -65,7 +65,7 @@ SETUPS = LONG_SETUPS + SHORT_SETUPS
 SETUP_NAMES = {"pullback": "Pullback in an uptrend", "breakout": "Breakout", "news": "Good-news move",
                "earnings": "Strong earnings", "rally_short": "Short a rally in a downtrend",
                "breakdown": "Breakdown (short)", "news_short": "Bad-news move (short)",
-               "earnings_short": "Weak earnings (short)"}
+               "earnings_short": "Weak earnings (short)", "rsi5": "RSI(5) pullback"}
 
 # Toronto Stock Exchange closed days (checked against the 2026-27 calendar)
 TSX_HOLIDAYS = {"2026-01-01", "2026-02-16", "2026-04-03", "2026-05-18", "2026-07-01", "2026-08-03", "2026-09-07",

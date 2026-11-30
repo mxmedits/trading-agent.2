@@ -33,6 +33,7 @@ from core import OPTION_ERRORS, LOG, CALLS, RULES, FUTURES, INDEX_FUTURES, CRYPT
 from live import LiveDesk
 from floor import Floor, fail_words
 import intraday
+import strategies
 
 
 def kind_group(kind):
@@ -334,14 +335,14 @@ class Run:
                                 hit = (b["o"], "stop-loss hit")
                             elif b["l"] <= stop:
                                 hit = (stop, "stop-loss hit")
-                            elif b["h"] >= target:
+                            elif target and b["h"] >= target:
                                 hit = (target, "take-profit hit")
                         else:
                             if b["o"] >= stop:
                                 hit = (b["o"], "stop-loss hit")
                             elif b["h"] >= stop:
                                 hit = (stop, "stop-loss hit")
-                            elif b["l"] <= target:
+                            elif target and b["l"] <= target:
                                 hit = (target, "take-profit hit")
                         if hit:
                             if k == "option":
@@ -385,6 +386,16 @@ class Run:
                 return "option doubled: take-profit"
             if (exp - self.today).days <= RULES["option_exit_dte"]:
                 return "close to expiry"
+        if p.get("setup") == strategies.KEY:
+            # sells on its own rule (strategy_trade); only the earnings check below still applies to stocks
+            if k == "stock" and p.get("market") != "TSX" and self.type == "CLOSE" and self.market_day:
+                e = self.s["earnings"].get(p["underlying"])
+                nxt = next_trading_day(self.today).isoformat()
+                if e and e.get("status") == "upcoming" and (
+                        (e.get("reportDate") == self.today.isoformat() and e.get("timing") != "before-open")
+                        or (e.get("reportDate") == nxt and e.get("timing") != "after-close")):
+                    return "company reports before the next open"
+            return None
         if k == "crypto":
             held = (self.now.date() - dt.date.fromisoformat(p["entryDate"])).days
         else:
@@ -551,8 +562,9 @@ class Run:
         sym = p["symbol"]
         what = ("%d %s" % (units, sym)) if p["kind"] in ("stock", "etf", "option", "future") and float(units).is_integer() else sym
         verb = {"BUY": "bought", "SHORT": "shorted"}.get(side_lbl, side_lbl.lower())
-        self.floor.say("trader", "Filled: %s %s at %s. Stop %s, target %s." % (
-            verb, what, self.px(p["entryPrice"]), self.px(p["stopPrice"]), self.px(p["targetPrice"])),
+        self.floor.say("trader", "Filled: %s %s at %s. Stop %s, %s." % (
+            verb, what, self.px(p["entryPrice"]), self.px(p["stopPrice"]),
+            "target %s" % self.px(p["targetPrice"]) if p.get("targetPrice") else "sells when the 5-day RSI is back over 50"),
             to="pm", sym=p.get("underlying", sym), kind="fill")
 
     @addon(None)
@@ -654,6 +666,7 @@ class Run:
                            "names": {s: names.get(s, s)[:60] for s in keep}}
         self.f["lastUniverseScan"] = iso(self.now)
         self.scanned = True
+        self.strategy_prep(spark)
         log("Market screen: %d of %d charts read, %d liquid, focus %d long / %d short ideas (%.0fs)" % (
             len(spark), len(syms), len(rows), len(longs), len(shorts), time.time() - t0))
         self.floor.say("research", "Morning screen: %s charts read, %s liquid enough. %d long and %d short ideas on today's list." % (
@@ -1478,6 +1491,11 @@ class Run:
         weekly = lambda x: not x.get("ranOn") or (self.ny.weekday() == 5 and (self.today - dt.date.fromisoformat(x["ranOn"])).days >= 6)
         if force or (not in_hours and weekly((self.s.get("intraday") or {}).get("backtest") or {})):
             self.intraday_backtest()
+        t = ((self.s.get("strategies") or {}).get(strategies.KEY) or {}).get("test") or {}
+        quiet = not self.market_day or self.hm >= 16 * 60 + 45 or self.hm < 7 * 60
+        if force or (quiet and (not t.get("ranOn") or (self.ny.weekday() == 6 and
+                                                              (self.today - dt.date.fromisoformat(t["ranOn"])).days >= 13))):
+            self.strategy_backtest()
         if not force:
             due = weekly(b)
             if in_hours or not due:
@@ -1500,6 +1518,283 @@ class Run:
                            "At 1%% risk: %+.2fR, %+.1f%%." % (live["trades"], live["avgR"], live["returnPct"], live["maxDrawdownPct"],
                                                            ", and hit the -15% stop" if live["halted"] else "", one["avgR"], one["returnPct"]),
                            to="pm", kind="meeting")
+
+    # ---------------------------------------------------------- the RSI(5) pullback strategy (strategies.py)
+    def strat(self):
+        st = self.s.setdefault("strategies", {}).setdefault(strategies.KEY, {})
+        st.update({"name": strategies.NAME, "rules": strategies.RULE_LINES, "stopPct": strategies.STOP * 100,
+                   "maxDays": strategies.MAX_DAYS, "source": "quantifiedstrategies.com"})
+        return st
+
+    @addon(None)
+    def strategy_prep(self, spark=None):
+        """Each market morning: a year of daily closes for every liquid US stock and ETF and the TSX list. Keeps the
+        ones two days into a pullback, yesterday's signals and anything the strategy holds, for the close check."""
+        st = self.strat()
+        if self.replay_now or not self.market_day or st.get("prepDay") == self.today.isoformat():
+            return
+        t0 = time.time()
+        if spark is None:
+            if self.hm < 7 * 60 or self.hm >= 15 * 60 + 40:
+                return
+            stocks = stock_universe(self.work)
+            names = dict(stocks)
+            etfs = self.s.get("etfUniverse") or []
+            spark = yahoo_spark_daily([s for s, _ in stocks] + [e for e in etfs if e not in names], None)
+        spark = dict(spark)
+        if self.today.isoformat() not in TSX_HOLIDAYS:
+            spark.update(yahoo_spark_daily([s + ".TO" for s in self.cfg.get("tsx", []) + self.cfg.get("tsx_etfs", [])], None))
+        etfset = set(self.s.get("etfUniverse") or []) | set(self.cfg.get("etfs") or []) | {s + ".TO" for s in self.cfg.get("tsx_etfs", [])}
+        held = {p["underlying"] for p in self.s["positions"].values() if p.get("setup") == strategies.KEY and p["kind"] != "crypto"}
+        watch, read = {}, 0
+        for sym, ch in spark.items():
+            bars = [b for b in (ch or {}).get("bars", []) if bar_day(b["t"]) < self.today]
+            if len(bars) < strategies.MA + 30:
+                continue
+            tsx = sym.endswith(".TO")
+            if sym not in held:
+                dv = daily_view(ch, self.today, False, 1.0)
+                if not dv or dv["price"] < 5 or dv["dollarVol"] < (5e6 if tsx else 20e6):
+                    continue
+            read += 1
+            p = strategies.prep([b["c"] for b in bars])
+            if p and (sym in held or p["ySignal"] or strategies.near(p)):
+                watch[sym] = dict(strategies.compact(p), kind=("etf" if sym in etfset else "stock"), tsx=tsx)
+        st.update({"prepDay": self.today.isoformat(), "watch": watch, "read": read,
+                   "ySignals": sorted(s for s, p in watch.items() if p.get("ySignal"))})
+        self.scanned = True
+        log("RSI(5) pullback: %d charts read, %d to check at the close (%.0fs)" % (read, len(watch), time.time() - t0))
+        self.floor.say("quant", "RSI(5) pullback: %s charts read, %d are two days into a pullback above their 200-day average. "
+                       "I'll check them at 3:50 PM." % ("{:,}".format(read), len(watch)), to="pm", kind="info",
+                       key="rsi5-prep:%s" % self.today, hours=20)
+
+    @addon(None)
+    def strategy_trade(self):
+        """Near the close: sell what's back over RSI 50, buy today's signals. Crypto once a day after midnight UTC.
+        If yesterday's close check was missed, it acts on yesterday's signals at the next morning's open instead."""
+        if self.replay_now:
+            return
+        st = self.strat()
+        self.strategy_crypto(st)
+        if not self.market_day:
+            return
+        if st.get("prepDay") != self.today.isoformat():
+            self.strategy_prep()
+        if st.get("prepDay") != self.today.isoformat():
+            return
+        close = 13 * 60 if self.today.isoformat() in EARLY_CLOSE else 16 * 60
+        today = self.today.isoformat()
+        if close - 10 <= self.hm < close and st.get("closeDay") != today:
+            st["closeDay"] = today
+            self.strategy_close(st, True)
+        elif 9 * 60 + 31 <= self.hm < 11 * 60 and st.get("morningDay") != today:
+            st["morningDay"] = today
+            if st.get("closeDay") and st["closeDay"] < prev_trading_day(self.today).isoformat():
+                self.floor.say("quant", "Yesterday's 3:50 PM check didn't run. Acting on yesterday's RSI(5) signals at the open.",
+                               to="pm", kind="info")
+                self.strategy_close(st, False)
+
+    def strategy_close(self, st, at_close):
+        watch = st.get("watch") or {}
+        held = {pid: p for pid, p in self.s["positions"].items() if p.get("setup") == strategies.KEY and p["kind"] != "crypto"}
+        syms = sorted(set(watch) | {p["underlying"] for p in held.values()})
+        live = yahoo_spark_daily(syms, None, "5d") if syms else {}
+        price = lambda s: float((live.get(s) or {}).get("price") or 0)
+        when = "at the close" if at_close else "at the open (yesterday's signal)"
+        # sells first
+        for pid, p in list(held.items()):
+            pr, px = watch.get(p["underlying"]), price(p["underlying"]) or p.get("lastPrice")
+            if not pr or not px:
+                continue
+            rt = strategies.today_rsi(pr, px) if at_close else pr["r1"]
+            out = rt > strategies.EXIT if at_close else pr["yExit"]
+            days = trading_days_between(dt.date.fromisoformat(p["entryDate"]), self.today)
+            if out:
+                self.floor.say("quant", "%s's 5-day RSI is back to %.0f: the RSI(5) pullback is done. Sell %s." % (p["underlying"], rt, when),
+                               to="trader", sym=p["underlying"], kind="info")
+                self.close(pid, px, "5-day RSI back over 50 (%.0f)" % rt)
+            elif days >= strategies.MAX_DAYS:
+                self.close(pid, px, "time limit: %d trading days" % strategies.MAX_DAYS)
+        # buys: the most oversold first
+        sigs = []
+        for s, pr in watch.items():
+            if any(p["underlying"] == s for p in self.s["positions"].values()):
+                continue
+            px = price(s)
+            if not px:
+                continue
+            if at_close:
+                ok, rt, sma = strategies.live_entry(pr, px)
+            else:
+                ok, rt, sma = pr.get("ySignal"), pr["r1"], pr["sma"]
+            if ok:
+                sigs.append((rt, s, pr, px, sma))
+        sigs.sort(key=lambda x: x[0])
+        day = {"day": self.today.isoformat(), "at": iso(self.now), "atClose": at_close, "checked": len(syms),
+               "signals": [[s, round(rt, 1)] for rt, s, _, _, _ in sigs[:40]], "bought": [], "blocked": []}
+        if sigs:
+            self.floor.say("quant", "RSI(5) pullback %s: %d signal%s (%s)." % (when, len(sigs), "" if len(sigs) == 1 else "s",
+                           ", ".join("%s %.0f" % (s, rt) for rt, s, _, _, _ in sigs[:6])), to="risk", kind="info")
+        for rt, s, pr, px, sma in sigs:
+            why = self.strategy_enter(s, pr, px, rt, sma)
+            (day["bought"] if why is True else day["blocked"]).append(s if why is True else [s, why])
+            if len(day["blocked"]) >= 12 and not day["bought"]:
+                break
+        st["lastCheck"] = day
+        self.scanned = True
+
+    def strategy_enter(self, sym, pr, price, rt, sma):
+        """One RSI(5) buy through the account's rules. Returns True, or the reason it was blocked."""
+        f, fx = self.f, self.fx
+        tsx = pr.get("tsx")
+        kind = pr.get("kind", "stock")
+        if self.block_reason:
+            return self.block_reason
+        if tsx and self.today.isoformat() in TSX_HOLIDAYS:
+            return "TSX closed"
+        if self.today.isoformat() in FOMC_DAYS and 13 * 60 + 30 <= self.hm <= 15 * 60:
+            return "Fed decision this afternoon"
+        if self.count("equity") >= RULES["max_pos"]["equity"]:
+            return "%d stock/ETF positions already" % RULES["max_pos"]["equity"]
+        if kind == "stock" and not tsx:
+            e = self.s["earnings"].get(sym)
+            nxt = next_trading_day(self.today).isoformat()
+            if not self.earn_known and not e:
+                return "earnings date unknown"
+            if e and e.get("status") == "upcoming" and e.get("reportDate") in (self.today.isoformat(), nxt):
+                return "reports earnings before it could recover"
+        dv = self.dview(sym)
+        if not dv:
+            return "no daily chart"
+        c = {"symbol": sym, "side": "long", "kind": kind, "dv": dv, "score": 0, "yahoo": sym}
+        bet = self.same_bet(c, kind)
+        if bet:
+            return "same bet as %s (%.0f%% alike)" % bet
+        stop = price * (1 - strategies.STOP)
+        eq = f["equityCad"]
+        risk_budget = RULES["risk_pct"] * eq
+        sleeve = "cad" if tsx else "usd"
+        cash_cad = f["cad"] if tsx else self.free_usd() * fx
+        value = min(risk_budget / strategies.STOP, RULES["equity_cap_pct"] * self.sleeve_value(sleeve), cash_cad * 0.98)
+        px_cad = price * (1 if tsx else fx)
+        shares = int(value / (px_cad * (1 + RULES["slip"][kind])))
+        if shares < 1:
+            return "not enough cash for one share"
+        value = shares * px_cad * (1 + RULES["slip"][kind])
+        loss = value * strategies.STOP + value * RULES["slip"][kind]
+        day_used = max(0.0, f["dayStartEquityCad"] - eq)
+        if day_used + loss > RULES["day_loss_pct"] * f["dayStartEquityCad"]:
+            return "a stop-out would break today's loss limit"
+        if self.open_risk() + loss > RULES["max_open_risk_pct"] * eq:
+            return "it would push open risk past the 15% cap"
+        if f["entriesToday"] >= RULES["entries_per_day"] or f["entriesThisWeek"] >= RULES["entries_per_week"]:
+            return "the trade limit is reached"
+        c.update({"value": value, "shares": shares})
+        if tsx:
+            c["market"] = "TSX"
+        why = "RSI(5) pullback: 5-day RSI %.0f after 3 down days, price above its 200-day average %s" % (rt, self.px(sma))
+        passed = ["Buying allowed now", "Not already held", "No earnings block", "Position count", "Size within limit",
+                  "Cash or margin available", "Daily loss limit", "Total open risk", "Trades today and this week", "Not the same bet"]
+        self.enter(c, kind, strategies.KEY, price, stop, None, loss, {"source": "since-inception backtest"}, passed, None, why=why)
+        st = self.strat()
+        st["trades"] = st.get("trades", 0) + 1
+        return True
+
+    def strategy_crypto(self, st):
+        """Crypto days end at midnight UTC: the first check after that judges the day that just closed."""
+        uday = self.now.date().isoformat()
+        if st.get("cryptoDay") == uday or self.now.hour >= 20:
+            return
+        st["cryptoDay"] = uday
+        syms, src = crypto_universe()
+        held = {pid: p for pid, p in self.s["positions"].items() if p.get("setup") == strategies.KEY and p["kind"] == "crypto"}
+        ymap = {crypto_yahoo(s): s for s in set(syms) | {p["underlying"] for p in held.values()}}
+        spark = yahoo_spark_daily(list(ymap), None)
+        sigs, read, prepped = [], 0, {}
+        for y, s in ymap.items():
+            ch = spark.get(y) or {}
+            bars = [b for b in ch.get("bars", []) if bar_day(b["t"], True) < self.now.date()]
+            if len(bars) < strategies.MA + 30:
+                continue
+            closes = [b["c"] for b in bars]
+            r, m = strategies.rsi_series(closes), strategies.sma_series(closes)
+            i = len(closes) - 1
+            read += 1
+            prepped[s] = (r[i], ch.get("price") or closes[-1])
+            if s not in {p["underlying"] for p in held.values()} and strategies.entry_at(closes, r, m, i):
+                sigs.append((r[i], s, closes[-1], m[i]))
+        for pid, p in held.items():
+            rr, px = prepped.get(p["underlying"], (None, None))
+            if rr is None:
+                continue
+            if rr > strategies.EXIT:
+                self.close(pid, px, "5-day RSI back over 50 (%.0f)" % rr)
+            elif (self.now.date() - dt.date.fromisoformat(p["entryDate"])).days >= strategies.MAX_DAYS:
+                self.close(pid, px, "time limit: %d days" % strategies.MAX_DAYS)
+        sigs.sort()
+        st["crypto"] = {"day": uday, "read": read, "signals": [[s, round(rt, 1)] for rt, s, _, _ in sigs[:20]], "bought": [], "blocked": []}
+        for rt, s, close_px, sma in sigs:
+            res = self.strategy_crypto_enter(s, prepped[s][1], rt, sma)
+            if res is True:
+                st["crypto"]["bought"].append(s)
+            else:
+                st["crypto"]["blocked"].append([s, res])
+        if sigs:
+            self.floor.say("quant", "RSI(5) pullback in crypto: %d signal%s after the UTC close (%s)." % (
+                len(sigs), "" if len(sigs) == 1 else "s", ", ".join("%s %.0f" % (s, rt) for rt, s, _, _ in sigs[:5])), to="risk", kind="info")
+        self.scanned = True
+
+    def strategy_crypto_enter(self, sym, price, rt, sma):
+        f, fx = self.f, self.fx
+        if self.block_reason:
+            return self.block_reason
+        if self.count("crypto") >= RULES["max_pos"]["crypto"]:
+            return "%d coins held already" % RULES["max_pos"]["crypto"]
+        dv = self.dview(crypto_yahoo(sym), True)
+        if not dv:
+            return "no daily chart"
+        c = {"symbol": sym, "side": "long", "kind": "crypto", "dv": dv, "score": 0, "yahoo": crypto_yahoo(sym)}
+        bet = self.same_bet(c, "crypto")
+        if bet:
+            return "same bet as %s (%.0f%% alike)" % bet
+        eq = f["equityCad"]
+        value = min(RULES["risk_pct"] * eq / strategies.STOP, RULES["crypto_cap_pct"] * self.sleeve_value("cad"), f["cad"] * 0.98)
+        if value < 25:
+            return "not enough crypto cash"
+        loss = value * (strategies.STOP + RULES["slip"]["crypto"])
+        if self.open_risk() + loss > RULES["max_open_risk_pct"] * eq:
+            return "it would push open risk past the 15% cap"
+        if max(0.0, f["dayStartEquityCad"] - eq) + loss > RULES["day_loss_pct"] * f["dayStartEquityCad"]:
+            return "a stop-out would break today's loss limit"
+        if f["entriesToday"] >= RULES["entries_per_day"] or f["entriesThisWeek"] >= RULES["entries_per_week"]:
+            return "the trade limit is reached"
+        c["value"] = value
+        why = "RSI(5) pullback: 5-day RSI %.0f after 3 down days, price above its 200-day average %s" % (rt, self.px(sma))
+        self.enter(c, "crypto", strategies.KEY, price, price * (1 - strategies.STOP), None, loss,
+                   {"source": "since-inception backtest"}, ["Buying allowed now", "Position count", "Total open risk"], None, why=why)
+        return True
+
+    @addon(None)
+    def strategy_backtest(self):
+        """The RSI(5) pullback over every symbol's full history (Yahoo since the first day): every other Sunday,
+        and once soon after it was added. Uses the same list as the two-year backtest."""
+        import backtest
+        uni = backtest.build_universe(self.s, self.cfg)
+        data = {}
+        for sym, kind, ysym_, mult in uni:
+            if kind == "future":
+                continue
+            bars = strategies.history(ysym_, kind == "crypto")
+            if len(bars) > strategies.MA + 30:
+                data[sym] = {"kind": kind, "bars": bars}
+        res, _ = strategies.backtest(data)
+        res["ranOn"] = self.today.isoformat()
+        self.strat()["test"] = res
+        self.scanned = True
+        a = res["all"]
+        self.floor.say("quant", "RSI(5) pullback, every symbol since its first day: %s trades, %.0f%% winners, %+.2f%% a trade. "
+                       "As one account: %+.1f%% a year, worst drop %.0f%%." % ("{:,}".format(a["n"]), a["win"], a["avg"],
+                       res["portfolio"]["cagr"], res["portfolio"]["maxDD"]), to="pm", kind="meeting")
 
     @addon(None)
     def intraday_backtest(self):
@@ -1803,15 +2098,15 @@ class Run:
         log("SEC filed numbers for %s: sales %s%% y/y, operating margin %s%%" % (sym, row.get("revenue_growth_yoy"), row.get("operating_margin")))
         return cache[sym]
 
-    def enter(self, c, inst, setup, price, stop, target, risk_cad, rep, passed, opt):
+    def enter(self, c, inst, setup, price, stop, target, risk_cad, rep, passed, opt, why=None):
         f, fx, sym, side = self.f, self.fx, c["symbol"], c["side"]
         dv = c["dv"]
         base = {"underlying": sym, "kind": inst, "side": side, "currency": "USD", "entryDate": self.today.isoformat(),
                 "entryTime": iso(self.now), "setup": setup, "score": c["score"], "riskCad": r2(risk_cad),
                 "lastChecked": iso(self.now), "dayLowAtEntry": dv["dayLow"], "dayHighAtEntry": dv["dayHigh"],
                 "name": self.names.get(sym) or (FUTURES[sym][3] if inst == "future" else sym),
-                "thesis": "%s, score %d%s" % (SETUP_NAMES.get(setup, setup), c["score"],
-                                              (" (%s)" % c["fundWhy"]) if c.get("fundWhy") else "")}
+                "thesis": why or "%s, score %d%s" % (SETUP_NAMES.get(setup, setup), c["score"],
+                                                     (" (%s)" % c["fundWhy"]) if c.get("fundWhy") else "")}
         if inst == "option":
             pid = "%s %s %g%s" % (sym, opt["expiry"], opt["strike"], "C" if opt["right"] == "call" else "P")
             f["usd"] -= opt["costUsd"]
@@ -1845,8 +2140,8 @@ class Run:
             f["cad"] -= value
             pid = sym
             p = dict(base, symbol=sym, units=units, mult=1, sleeve="cad", entryPrice=fill, yahoo=c["yahoo"],
-                     stopPrice=fill * stop / price, targetPrice=fill * target / price, initialStop=fill * stop / price,
-                     costCad=r2(value), lastPrice=price)
+                     stopPrice=fill * stop / price, targetPrice=fill * target / price if target else None,
+                     initialStop=fill * stop / price, costCad=r2(value), lastPrice=price)
             label, fillpx, cost_fee, trade_side = "Bought %s %s" % (money(value), sym), fill, value * 0.008 / 1.008, "BUY"
         else:
             slip = RULES["slip"][inst]
@@ -1871,7 +2166,8 @@ class Run:
                 trade_side, verb = "SHORT", "Shorted"
             pid = sym if side == "long" else sym + " short"
             p = dict(base, symbol=sym, units=units, mult=1, sleeve="usd", entryPrice=fill, yahoo=sym,
-                     stopPrice=fill * stop / price, targetPrice=fill * target / price, initialStop=fill * stop / price,
+                     stopPrice=fill * stop / price, targetPrice=fill * target / price if target else None,
+                     initialStop=fill * stop / price,
                      costCad=r2(costcad), lastPrice=price, lastFeeAt=iso(self.now), borrowFeeCad=0.0)
             if side == "short" and c.get("borrowRate"):
                 p["borrowRate"] = round(c["borrowRate"], 4)
@@ -1879,7 +2175,7 @@ class Run:
                 p.update({"sleeve": "cad", "currency": "CAD", "market": "TSX"})
             label, fillpx, cost_fee = "%s %s %s" % (verb, money(value), sym), fill, value * slip
         self.s["positions"][pid] = p
-        if self.live:
+        if self.live and target:   # real-money mirroring only for trades with a target (the strategy sells on its own rule)
             if inst == "crypto":
                 self.live.enter_crypto(sym, price, stop, target, setup, c["score"])
             elif inst in ("stock", "etf") and side == "long" and not c.get("market"):
@@ -1891,13 +2187,14 @@ class Run:
             "id": "%s-%s-%s" % (self.ny.strftime("%Y%m%d-%H%M"), pid.replace(" ", "_"), trade_side),
             "date": self.ny.strftime("%Y-%m-%d %H:%M"), "symbol": p["symbol"], "kind": inst, "side": trade_side,
             "units": units, "price": round(fillpx, 6), "currency": p["currency"], "valueCad": r2(value),
-            "costsCad": r2(cost_fee), "setup": setup, "reason": "%s, score %d" % (SETUP_NAMES.get(setup, setup), c["score"]),
+            "costsCad": r2(cost_fee), "setup": setup, "reason": why or "%s, score %d" % (SETUP_NAMES.get(setup, setup), c["score"]),
             "check": {"verdict": "PASS", "passed": passed, "failed": []},
             "ticket": c.get("ticket"), "sizedBy": (c.get("sizing") or {}).get("bound_by"),
             "replay": {"pTarget": rep.get("pTarget"), "pStop": rep.get("pStop"), "meanR": rep.get("meanR"), "source": rep.get("source")}})
         self.floor_fill(p, trade_side, units)
-        self.events.append("%s (%s, score %d)" % (label, SETUP_NAMES.get(setup, setup), c["score"]))
-        log("%s %s: entry %.4f, stop %.4f, target %.4f" % (trade_side, p["symbol"], p["entryPrice"], p["stopPrice"], p["targetPrice"]))
+        self.events.append("%s (%s)" % (label, why) if why else "%s (%s, score %d)" % (label, SETUP_NAMES.get(setup, setup), c["score"]))
+        log("%s %s: entry %.4f, stop %.4f, target %s" % (trade_side, p["symbol"], p["entryPrice"], p["stopPrice"],
+                                                       "%.4f" % p["targetPrice"] if p.get("targetPrice") else "none (sells on its rule)"))
         self.recompute()
 
     # ---------------------------------------------------------- review
@@ -1915,7 +2212,7 @@ class Run:
             b["n"] += 1
             b["wins"] += 1 if t.get("pnlCad", 0) > 0 else 0
             b["r"] = round(b["r"] + r, 3)
-            if b["n"] >= 8 and b["r"] < 0 and not b["disabled"]:
+            if b["n"] >= 8 and b["r"] < 0 and not b["disabled"] and setup != strategies.KEY:   # the strategy has a since-inception test
                 b["disabled"] = True
                 self.events.append("Setup switched off: %s lost money over %d trades" % (SETUP_NAMES.get(setup, setup), b["n"]))
                 self.floor.say("pm", "Switching off %s: it lost money over %d trades." % (SETUP_NAMES.get(setup, setup), b["n"]), kind="block")
@@ -1962,6 +2259,7 @@ class Run:
         self.gate()
         self.pack_clock()
         self.intraday_bots()
+        self.strategy_trade()
         if self.type == "OPEN":
             self.floor_meeting("open")
         if self.etf_due:
