@@ -97,8 +97,9 @@ Every strategy also has to earn its place:
 
 ## Levels and closing a trade yourself
 
-Every holding on the main page shows its entry, the price now, the stop loss and the take profit, each with its % and
-dollar result, a bar placing them side by side, and the risk : reward (1:2 for RSI(5) and the daily setups, 1:3 or 1:4
+Every holding on the main page shows its position size (shares, contracts or coins, its value and share of the account),
+the risk at the stop (dollars and share of the account), its entry, the price now, the stop loss and the take profit,
+each with its % and dollar result, a bar placing them side by side, and the risk : reward (1:2 for RSI(5) and the daily setups, 1:3 or 1:4
 for the bots). The strategy charts draw the same levels live on each open trade.
 
 **Close trade:** tap it, then tap again to confirm. GitHub opens with `close: SYMBOL@entry time` filled in; tap Submit.

@@ -307,8 +307,13 @@ h1{font-size:26px;font-weight:600;letter-spacing:-.015em;margin:14px 0 2px}
     head.appendChild(t);
     var pl = open ? livePnl(ch) : +ch.pnlCad;
     head.appendChild(pl == null ? el("span", "pill", "Open") : el("span", "n " + cls(pl), signed(pl)));
-    var sub = open ? "Open since " + whenLong(ch.opened) + (ch.entryPrice ? " · bought at " + px(ch.entryPrice) : "")
-                   : "Closed " + whenLong(ch.closedAt) + " · " + (ch.exit || "") + (ch.pct != null ? " · " + pct(ch.pct) : "");
+    var sp = STATE && (STATE.positions || {})[ch.pid], sizeTxt = "";
+    var u = sp ? +sp.units : +ch.units;
+    if (u){ var word = ch.kind === "option" || ch.kind === "future" ? " contract" + (u === 1 ? "" : "s") : ch.kind === "crypto" ? " " + ch.sym : " share" + (u === 1 ? "" : "s");
+      sizeTxt = " · " + (ch.kind === "crypto" ? (u < 1 ? u.toPrecision(3) : u.toLocaleString("en-US", {maximumFractionDigits: 4})) : u.toLocaleString()) + word;
+      if (sp && sp.valueCad && STATE.fund && STATE.fund.equityCad) sizeTxt += ", " + money(Math.abs(sp.valueCad), 0) + " (" + (Math.abs(sp.valueCad) / STATE.fund.equityCad * 100).toFixed(0) + "% of account), risk " + money(sp.riskCad || 0, 0); }
+    var sub = open ? "Open since " + whenLong(ch.opened) + (ch.entryPrice ? " · bought at " + px(ch.entryPrice) : "") + sizeTxt
+                   : "Closed " + whenLong(ch.closedAt) + " · " + (ch.exit || "") + (ch.pct != null ? " · " + pct(ch.pct) : "") + sizeTxt;
     head.appendChild(el("span", "s", sub));
     a.appendChild(head);
     var lg = el("div", "legend"), add = function(name, color, dash){ var sp = el("span"), k = el("i", dash ? "key-dash" : "key-line"); if (dash) k.style.borderColor = color; else k.style.background = color; sp.appendChild(k); sp.appendChild(document.createTextNode(name)); lg.appendChild(sp); };

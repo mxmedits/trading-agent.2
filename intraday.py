@@ -1268,7 +1268,7 @@ class Desk:
                      "setups": items, "banner": banner, "day": day, "totals": book.get("totals", {}).get(k),
                      "open": [dict(id=p["id"], describe=describe(p), sym=p["sym"], side=side_word(p["inst"], p["dir"]), setup=SETUP_NAMES[p["setup"]],
                                    inT=p["inT"], uIn=round(p["uIn"], 6), stop=round(p["stop"], 6), stopBy=p["stopBy"],
-                                   target=round(p["target"], 6) if p.get("target") else None, rr=p.get("rr"), units=round(p["units"], 6),
+                                   target=round(p["target"], 6) if p.get("target") else None, rr=p.get("rr"), units=round(p["units"], 6), costCad=p.get("costCad"), riskCad=p.get("riskCad"),
                                    pnlCad=round(open_pnl_cad(p, r.fx), 2))
                               for p in pos],
                      "chart": dict(chart(bars, ind, start_i, end_i, marks), sym=chart_sym)})
