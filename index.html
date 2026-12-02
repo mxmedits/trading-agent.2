@@ -232,6 +232,7 @@ footer{font-size:12.5px;color:var(--muted);margin:22px 0 0}
 .lv span{color:var(--ink2)}
 .lv b{font-weight:600;text-align:right}
 .lv em{font-style:normal;color:var(--muted);text-align:right;min-width:62px}
+.levels .s{white-space:normal;overflow:visible;text-overflow:clip;margin-top:4px}
 .lvbar{position:relative;height:6px;border-radius:3px;background:var(--track);margin:8px 2px 4px}
 .lvbar s{position:absolute;top:-4px;width:2px;height:14px;border-radius:1px;text-decoration:none}
 .lvbar u{position:absolute;top:-5px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--ink);border:2px solid var(--raise);text-decoration:none;transition:left .8s cubic-bezier(.2,.7,.2,1)}
@@ -557,7 +558,7 @@ details.trade dd{margin:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhe
       <li><b>Scans</b><span>US/TSX stocks, ETFs, coins, futures</span></li>
       <li><b>Buys</b><span>Score 70+, or 80+ against the market</span></li>
       <li><b>Tests</b><span>10,000 replays before every trade</span></li>
-      <li><b>Sizes</b><span>2% a trade until 50 live trades prove it, then 5%</span></li>
+      <li><b>Sizes</b><span>Risk ÷ stop distance: 2% a trade until proven, then 5%</span></li>
       <li><b>Limits</b><span>15% risk open, 4 new trades a day</span></li>
       <li><b>Exits</b><span>Every trade: stop loss and take profit at 1:2 to 1:4</span></li>
       <li><b>Shorts</b><span>Weak US stocks; options on 80+</span></li>
@@ -1297,6 +1298,16 @@ details.trade dd{margin:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhe
       if (now > 0){ var u = el("u"); u.style.left = f(ent > 0 ? ent : now) + "%"; bar.appendChild(u); later(function(){ u.style.left = f(now) + "%"; }); }
       box.appendChild(bar);
     }
+    var eqA = +((STATE.fund || {}).equityCad) || 0, val = Math.abs(+p.valueCad || 0), risk = +p.riskCad || 0;
+    var unitWord = p.kind === "option" || p.kind === "future" ? "contract" : p.kind === "crypto" ? "" : "share";
+    var units = +p.units || 0, uTxt = p.kind === "crypto" ? (units < 1 ? units.toPrecision(3) : units.toLocaleString("en-US", {maximumFractionDigits: 4})) + " " + (p.underlying || p.symbol) : units.toLocaleString() + " " + unitWord + (units === 1 ? "" : "s");
+    var size = el("div", "lv"), sk = el("i"); sk.style.background = "var(--agent)"; size.appendChild(sk);
+    size.appendChild(el("span", null, "Size")); size.appendChild(el("b", null, uTxt));
+    size.appendChild(el("em", null, money(val, 0) + (eqA ? " · " + (val / eqA * 100).toFixed(0) + "% of account" : "")));
+    box.insertBefore(size, box.firstChild);
+    if (risk){ var rk = el("div", "lv"), rki = el("i"); rki.style.background = "var(--loss)"; rk.appendChild(rki);
+      rk.appendChild(el("span", null, "Risk at stop")); rk.appendChild(el("b", null, money(risk, 0)));
+      rk.appendChild(el("em", null, eqA ? (risk / eqA * 100).toFixed(1) + "% of account" : "")); box.insertBefore(rk, size.nextSibling); }
     var rr = +p.rr || (tgt > 0 && stop > 0 && ent > 0 && ent !== stop ? Math.abs(tgt - ent) / Math.abs(ent - stop) : 0);
     if (rr) box.appendChild(el("div", "s", "Risk : reward 1:" + (Math.round(rr * 10) / 10) + (p.setup === "rsi5" ? " · sells at the stop, the take profit or after 20 trading days" : "")));
     else if (p.setup === "rsi5") box.appendChild(el("div", "s", "No fixed take profit: it sells when the 5-day RSI closes back over 50" + (ex > 0 ? ", which takes a close above " + px(ex) : "") + ". Time limit 20 trading days."));
@@ -1626,6 +1637,8 @@ details.trade dd{margin:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhe
       var it = el("div", "item"), t = el("span", "t"); t.appendChild(sideTag(p.side)); t.appendChild(document.createTextNode(p.describe)); it.appendChild(t);
       it.appendChild(el("span", "n " + cls(p.pnlCad), signed(p.pnlCad)));
       it.appendChild(el("span", "s", p.setup + " · in " + nyT(p.inT) + " at " + px(p.uIn) + " · " + p.stopBy.toLowerCase() + " " + px(p.stop) + (p.target ? " · take profit " + px(p.target) + (p.rr ? " (1:" + p.rr + ")" : "") : "")));
+      var sm = (ib.study || {}).equityCad || 10000;
+      it.appendChild(el("span", "s", "Position size " + p.describe + (p.costCad ? " · " + money(p.costCad, 0) + " (" + (p.costCad / sm * 100).toFixed(0) + "% of study money)" : "") + (p.riskCad ? " · risk at the stop " + money(p.riskCad, 0) + " (" + (p.riskCad / sm * 100).toFixed(1) + "%)" : "")));
       if (p.id){ var acts = el("div", "acts"); acts.appendChild(closeButton(p.id, p.describe, true)); it.appendChild(acts); }
       op.appendChild(it);
     });
