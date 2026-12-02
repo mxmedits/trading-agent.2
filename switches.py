@@ -45,10 +45,12 @@ def on(state, key):
 
 
 LINE = re.compile(r"^\s*switch:\s*([a-z0-9_:]+)\s*=\s*(on|off)\s*$", re.I | re.M)
+CLOSE = re.compile(r"^\s*close:\s*(\S+)\s*$", re.I | re.M)
 
 
-def read_requests(state, repo, token, dry=False):
-    """Apply switch requests from open issues written by the owner. Returns plain-words lines for the floor and alerts."""
+def read_requests(state, repo, token, dry=False, on_close=None):
+    """Apply switch and close requests from open issues written by the owner. Returns plain-words lines.
+    on_close(position id) closes or queues a trade and returns what happened, in words."""
     if not repo or not token:
         return []
     h = {"Authorization": "Bearer " + token, "Accept": "application/vnd.github+json",
@@ -67,7 +69,8 @@ def read_requests(state, repo, token, dry=False):
         if "pull_request" in i or i["number"] in seen:
             continue
         found = LINE.findall(i.get("body") or "")
-        if not found:
+        closes = CLOSE.findall(i.get("body") or "")
+        if not found and not closes:
             continue
         seen.append(i["number"])
         if i.get("author_association") != "OWNER":
@@ -82,7 +85,12 @@ def read_requests(state, repo, token, dry=False):
                 continue
             cur[key] = val.lower() == "on"
             applied.append("%s is now %s" % (NAMES[key], "on" if cur[key] else "off"))
-        msg = "Done: " + "; ".join(applied) + ". It applies from this check on." if applied else "Nothing to change."
+        for ident in closes:
+            applied.append(on_close(ident) if on_close else "%s: closing isn't available here" % ident)
+        if found:
+            msg = "Done: " + "; ".join(applied) + ". It applies from this check on." if applied else "Nothing to change."
+        else:
+            msg = " ".join(a.rstrip(".") + "." for a in applied) if applied else "Nothing to close."
         done.append(msg)
         if dry:
             continue

@@ -77,8 +77,9 @@ def daily_chart(p, bars, exit_day=None, exit_px=None, exit_reason=None, pnl=None
         r, m = strategies.rsi_series(c), sma(c, strategies.MA)
         ch["overlays"].append({"name": "200-day average", "v": [_r(m[j], dec) for j in win]})
         ch["panes"].append({"name": "RSI(5)", "v": [_r(r[j], 1) for j in win], "min": 0, "max": 100,
-                            "levels": [{"v": strategies.LOW, "label": "buy under 30"}, {"v": strategies.EXIT, "label": "sell over 50"},
-                                       {"v": strategies.PRIOR, "label": "under 60 three days before"}],
+                            "levels": [{"v": strategies.LOW, "label": "buy under 30"},
+                                       {"v": strategies.PRIOR, "label": "under 60 three days before"}]
+                                      + ([{"v": strategies.EXIT, "label": "sell over 50"}] if strategies.RSI_EXIT else []),
                             "hl": [k - lo for k in range(i_in - strategies.DOWN, i_in + 1) if k >= lo]})
         rr = [r[i_in - k] for k in range(strategies.DOWN, -1, -1)]
         if None not in rr and m[i_in]:
@@ -89,8 +90,9 @@ def daily_chart(p, bars, exit_day=None, exit_px=None, exit_reason=None, pnl=None
                 {"rule": "Under 60 three days before", "value": "%.0f" % rr[0], "ok": rr[0] < strategies.PRIOR},
                 {"rule": "Above the 200-day average", "value": "%s vs %s" % (_fmt(c[i_in]), _fmt(m[i_in])), "ok": c[i_in] > m[i_in]},
             ]
-            if i_out is not None and r[i_out] is not None:
-                ch["checks"].append({"rule": "Sold when RSI went back over 50", "value": "%.0f" % r[i_out], "ok": r[i_out] > strategies.EXIT})
+            stp, tgt = p.get("initialStop", p.get("stopPrice")), p.get("targetPrice")
+            if stp and tgt:
+                ch["checks"].append({"rule": "Stop loss / take profit", "value": "%s / %s (1:%s)" % (_fmt(stp), _fmt(tgt), p.get("rr") or strategies.TARGET_R), "ok": True})
     else:
         s20, s50 = sma(c, 20), sma(c, 50)
         ch["overlays"] += [{"name": "20-day average", "v": [_r(s20[j], dec) for j in win]},
@@ -106,8 +108,11 @@ def daily_chart(p, bars, exit_day=None, exit_px=None, exit_reason=None, pnl=None
     stop = p.get("uStop") if p["kind"] == "option" else p.get("initialStop", p.get("stopPrice"))
     target = p.get("uTarget") if p["kind"] == "option" else p.get("targetPrice")
     entry_u = c[i_in] if p["kind"] == "option" or p.get("signalDay") else p["entryPrice"]
+    ch["lines"].append({"name": "Entry", "v": _r(entry_u, dec), "kind": "entry"})
     if stop:
         ch["lines"].append({"name": "Stop", "v": _r(stop, dec), "kind": "stop"})
+    if p.get("exitLevel") and not exit_day:
+        ch["lines"].append({"name": "Sells above", "v": _r(p["exitLevel"], dec), "kind": "target"})
     if target:
         ch["lines"].append({"name": "Target", "v": _r(target, dec), "kind": "target"})
     ch["marks"].append({"i": i_in - lo, "kind": "buy" if side == "long" else "short", "price": _r(entry_u, dec),
@@ -175,13 +180,15 @@ def minute_chart(p, bars, ind, tr=None):
                        {"name": "VWAP", "v": [_r(ind["vw"][j], dec) for j in win], "dash": True}],
           "panes": [{"name": "RSI(14)", "v": [_r(ind["rsi"][j], 1) for j in win], "min": 0, "max": 100,
                      "levels": [{"v": 25, "label": "no shorts under 25"}, {"v": 75, "label": "no buys over 75"}]}],
-          "lines": [{"name": "Stop", "v": _r(p["stop0"], dec), "kind": "stop"}], "marks": [], "checks": []}
+          "lines": [{"name": "Entry", "v": _r(p["uIn"], dec), "kind": "entry"},
+                    {"name": "Stop", "v": _r(p["stop0"], dec), "kind": "stop"}], "marks": [], "checks": []}
     if p.get("target"):
         ch["lines"].append({"name": "Quick target", "v": _r(p["target"], dec), "kind": "target"})
     ch["marks"].append({"i": i_in - lo, "kind": "buy" if d > 0 else "short", "price": _r(p["uIn"], dec),
                         "label": "%s at %s" % (side_word, _fmt(p["uIn"]))})
     w = p.get("why") or {}
     ch["checks"] = [{"rule": "Signal", "value": intraday.SETUP_NAMES.get(p["setup"], p["setup"]), "ok": True},
+                    {"rule": "Risk : reward", "value": "1:%s" % p["rr"] if p.get("rr") else "no fixed target", "ok": True},
                     {"rule": "EMAs", "value": w.get("stack", ""), "ok": True},
                     {"rule": "VWAP", "value": "%s by %s" % ("above" if (w.get("gap") or 0) >= 0 else "below", _fmt(abs(w.get("gap") or 0))), "ok": True},
                     {"rule": "RSI 14", "value": str(w.get("rsi", "")), "ok": True},

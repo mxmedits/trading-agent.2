@@ -45,7 +45,8 @@ MIN_STOP = {"stock": 0.0008, "etf": 0.0006, "option": 0.0006, "future": 0.0005, 
             "fx": 0.0002, "crypto": 0.0015}             # ...but never closer than this share of the price
 LOCK_AT, LOCK_KEEP = 1.0, 0.25      # profit lock: at +1R the stop moves to +0.25R
 TRAIL_AT, TRAIL_GAP = 1.5, 1.0      # trailing stop: from +1.5R the stop follows 1R behind the best price
-QUICK_R = 2.0                       # quick target on the crossing setups
+QUICK_R = 2.0                       # quick target on the crossing setups (kept for older records)
+TARGET_R = {"vwap": 3, "ema50": 3, "orb": 3, "trend": 4}   # take profit by setup: 1:3, trend trades 1:4 (Dec 2 2026 test)
 MAX_HOLD = {"scalp": 30, "trend": 90}   # minutes
 COOL = 3                            # minutes before the same symbol can be traded again
 CATCHUP = 35                        # minutes of candles a check may enter on
@@ -470,8 +471,10 @@ class Engine:
         p = {"bot": bot, "sym": sym, "inst": inst, "dir": d, "setup": setup, "style": style, "inT": b["t"] + 60, "uIn": c,
              "stop": stop, "stop0": stop, "stopBy": "Stop loss", "R": dist, "best": c, "target": None,
              "why": why(ind, i), "lastT": b["t"], "uLast": c}
-        if style == "scalp" and self.ctl["quick_target"]:
-            p["target"] = c + d * QUICK_R * dist
+        rr = TARGET_R.get(setup)
+        if rr and self.ctl["quick_target"]:
+            p["target"] = c + d * rr * dist
+            p["rr"] = rr
         if inst in ("stock", "etf"):
             fill = c * (1 + d * SHARE_SLIP)
             per = dist + 2 * SHARE_SLIP * c
@@ -1175,6 +1178,20 @@ class Desk:
             eng.skips.pop(k, None)
             self.cur_series = series
             eng.run(k, cfg, series, enter_from=now_t - CATCHUP * 60, now_t=now_t)
+            q = st.setdefault("closeQueue", [])
+            for pid in [x for x in q if x.startswith(k + ":")]:
+                p = book.get("positions", {}).get(pid)
+                if not p:
+                    q.remove(pid)
+                    continue
+                bars, ind = series.get(p["sym"], (None, None))
+                if not bars:
+                    continue
+                j = len(bars) - 1
+                while j > 0 and bars[j]["t"] + 60 > now_t:
+                    j -= 1
+                eng.close(pid, p, bars[j]["c"], "Closed by you", bars[j]["t"] + 60, ind["date"][j])
+                q.remove(pid)
             self.view(k, cfg, ctl, series, view, eng, now_t)
         book["trades"] = book.get("trades", [])[-200:]
         cut = (r.today - dt.timedelta(days=3)).isoformat()
@@ -1249,9 +1266,9 @@ class Desk:
             status = "Flat · watching for the next setup"
         view.update({"status": status, "live": True, "focus": focus, "price": round(fb["c"][i], 6), "barT": series[focus][0][i]["t"],
                      "setups": items, "banner": banner, "day": day, "totals": book.get("totals", {}).get(k),
-                     "open": [dict(describe=describe(p), sym=p["sym"], side=side_word(p["inst"], p["dir"]), setup=SETUP_NAMES[p["setup"]],
+                     "open": [dict(id=p["id"], describe=describe(p), sym=p["sym"], side=side_word(p["inst"], p["dir"]), setup=SETUP_NAMES[p["setup"]],
                                    inT=p["inT"], uIn=round(p["uIn"], 6), stop=round(p["stop"], 6), stopBy=p["stopBy"],
-                                   target=round(p["target"], 6) if p.get("target") else None, units=round(p["units"], 6),
+                                   target=round(p["target"], 6) if p.get("target") else None, rr=p.get("rr"), units=round(p["units"], 6),
                                    pnlCad=round(open_pnl_cad(p, r.fx), 2))
                               for p in pos],
                      "chart": dict(chart(bars, ind, start_i, end_i, marks), sym=chart_sym)})

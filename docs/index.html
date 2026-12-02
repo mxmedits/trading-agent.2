@@ -225,6 +225,22 @@ footer{font-size:12.5px;color:var(--muted);margin:22px 0 0}
 .more{margin-top:10px}
 @media (min-width:720px){.rows.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:36px}.rows.two .item:nth-child(2){border-top:0;padding-top:2px}}
 
+/* trade levels and closing */
+.levels{grid-column:1 / -1;margin-top:8px;border-radius:10px;background:var(--raise);padding:8px 10px}
+.lv{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:2px 10px;align-items:baseline;font-size:13px;padding:2px 0;font-variant-numeric:tabular-nums}
+.lv i{width:8px;height:8px;border-radius:2px;display:inline-block;align-self:center}
+.lv span{color:var(--ink2)}
+.lv b{font-weight:600;text-align:right}
+.lv em{font-style:normal;color:var(--muted);text-align:right;min-width:62px}
+.lvbar{position:relative;height:6px;border-radius:3px;background:var(--track);margin:8px 2px 4px}
+.lvbar s{position:absolute;top:-4px;width:2px;height:14px;border-radius:1px;text-decoration:none}
+.lvbar u{position:absolute;top:-5px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--ink);border:2px solid var(--raise);text-decoration:none;transition:left .8s cubic-bezier(.2,.7,.2,1)}
+.acts{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:8px}
+.acts a{font-size:13px;text-decoration:none;color:var(--agent)}
+.closebtn{font-size:13px;font-weight:600;border:1px solid color-mix(in srgb,var(--loss) 50%,var(--ring));background:var(--surface);color:var(--loss);border-radius:999px;padding:5px 12px;cursor:pointer}
+.closebtn.arm{background:var(--loss);color:#fff;border-color:var(--loss)}
+.closebtn:disabled{opacity:.6;cursor:default;color:var(--muted);border-color:var(--ring)}
+
 /* strategy switches */
 .sw-rows{display:flex;flex-direction:column;gap:12px;margin-top:6px}
 .sw-row{border:1px solid var(--ring);border-radius:12px;padding:12px 14px;background:var(--surface)}
@@ -543,7 +559,7 @@ details.trade dd{margin:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhe
       <li><b>Tests</b><span>10,000 replays before every trade</span></li>
       <li><b>Sizes</b><span>2% a trade until 50 live trades prove it, then 5%</span></li>
       <li><b>Limits</b><span>15% risk open, 4 new trades a day</span></li>
-      <li><b>Exits</b><span>Stop 2 day-ranges out, target 2×</span></li>
+      <li><b>Exits</b><span>Every trade: stop loss and take profit at 1:2 to 1:4</span></li>
       <li><b>Shorts</b><span>Weak US stocks; options on 80+</span></li>
       <li><b>Same bet</b><span>Never two trades that move alike</span></li>
       <li><b>Company</b><span>Filed SEC numbers first</span></li>
@@ -959,8 +975,13 @@ details.trade dd{margin:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhe
       var fc = facts[p.underlying || p.symbol];
       if (fc && !fc.missing && fc.revGrowth != null && (p.kind === "stock" || p.kind === "option"))
         it.appendChild(el("div", "s", "Filed: sales " + sp0(fc.revGrowth) + (fc.epsGrowth != null ? ", EPS " + sp0(fc.epsGrowth) : "") + (fc.opMargin != null ? ", margin " + Math.round(fc.opMargin) + "%" : "")));
-      var rb = rangeBar(p); if (rb) it.appendChild(rb);
-      if (p._pid){ var cl = el("a", "s chartlink", "See it on its strategy chart"); cl.href = "charts.html#c-" + (p._pid + "@" + (p.entryTime || p.entryDate)).replace(/[^A-Za-z0-9_-]/g, "_"); it.appendChild(cl); }
+      it.appendChild(levelsBlock(p));
+      if (p._pid){
+        var id = p._pid + "@" + (p.entryTime || p.entryDate), acts = el("div", "acts");
+        var cl = el("a", null, "See it on its strategy chart"); cl.href = "charts.html#c-" + id.replace(/[^A-Za-z0-9_-]/g, "_"); acts.appendChild(cl);
+        acts.appendChild(closeButton(id, p.symbol, true));
+        it.appendChild(acts);
+      }
       box.appendChild(it);
     });
   }
@@ -1223,6 +1244,64 @@ details.trade dd{margin:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhe
     $("feed").scrollIntoView({behavior: REDUCE ? "auto" : "smooth", block: "nearest"});
   });
   $("more").addEventListener("click", function(){ FL.shown += 30; drawFloor(); });
+
+  // ---------- trade levels (entry, stop, take profit) and closing a trade from the page
+  var CL_PEND = "closePending";
+  function clPending(){ try { return JSON.parse(localStorage.getItem(CL_PEND) || "{}"); } catch (e) { return {}; } }
+  function clSet(o){ try { localStorage.setItem(CL_PEND, JSON.stringify(o)); } catch (e) {} }
+  function closeButton(id, label, stillOpen){
+    var pend = clPending();
+    if (pend[id] && (!stillOpen || Date.now() - pend[id] > 45 * 60000)){ delete pend[id]; clSet(pend); }
+    var b = el("button", "closebtn"); b.type = "button";
+    if (pend[id]){ b.textContent = "Closing at the next check"; b.disabled = true; return b; }
+    b.textContent = "Close trade"; b.setAttribute("aria-label", "Close " + label);
+    var armed = false, timer;
+    b.onclick = function(){
+      if (!armed){ armed = true; b.classList.add("arm"); b.textContent = "Tap again to close " + label; timer = setTimeout(function(){ armed = false; b.classList.remove("arm"); b.textContent = "Close trade"; }, 5000); return; }
+      clearTimeout(timer);
+      var url = "https://github.com/" + swSlug() + "/issues/new?title=" + encodeURIComponent("Close " + label) +
+        "&body=" + encodeURIComponent("close: " + id + "\n\nSent from the agent's page. The agent closes it at its next check (about 5 minutes) at the market price, or at the next open if that market is closed, then replies here.");
+      var all = clPending(); all[id] = Date.now(); clSet(all);
+      window.open(url, "_blank", "noopener");
+      b.disabled = true; b.classList.remove("arm"); b.textContent = "Closing at the next check";
+    };
+    return b;
+  }
+  function levelPnl(p, level){
+    var e = +p.entryPrice, u = +p.units || 0, dir = p.side === "short" ? -1 : 1;
+    var fx = p.currency === "CAD" || p.sleeve === "cad" && p.kind !== "crypto" ? 1 : (+(STATE.fund || {}).usdCad || 1.4);
+    if (p.kind === "option" || !(e > 0)) return null;
+    if (p.kind === "future") return (level - e) * (+p.mult || 1) * u * dir * fx;
+    return (level - e) * u * dir * fx;
+  }
+  function levelsBlock(p){
+    var stop = +p.stopPrice, tgt = +p.targetPrice, ex = +p.exitLevel, now = +p.lastPrice, ent = +p.entryPrice;
+    if (p.kind === "option"){ stop = +p.uStop; tgt = +p.uTarget; ent = +p.uEntry || NaN; now = +p.uLast || NaN; }
+    var box = el("div", "levels"), rows = [];
+    var dpct = function(v){ return ent > 0 ? ((v / ent - 1) * 100 * (p.side === "short" ? -1 : 1)) : null; };
+    if (ent > 0) rows.push(["Entry", "var(--ink)", ent, null, null]);
+    if (now > 0) rows.push(["Now", "var(--ink2)", now, dpct(now), levelPnl(p, now)]);
+    if (stop > 0) rows.push([+p.stopPrice !== +p.initialStop && p.initialStop ? "Stop (moved)" : "Stop loss", "var(--loss)", stop, dpct(stop), levelPnl(p, stop)]);
+    if (tgt > 0) rows.push(["Take profit", "var(--up)", tgt, dpct(tgt), levelPnl(p, tgt)]);
+    else if (ex > 0) rows.push(["Sells above, at the close", "var(--up)", ex, dpct(ex), levelPnl(p, ex)]);
+    rows.forEach(function(r){
+      var row = el("div", "lv"), k = el("i"); k.style.background = r[1]; row.appendChild(k);
+      row.appendChild(el("span", null, r[0])); row.appendChild(el("b", null, px(r[2])));
+      row.appendChild(el("em", r[4] == null ? null : cls(r[4]), r[3] == null ? "" : (r[3] >= 0 ? "+" : "−") + Math.abs(r[3]).toFixed(1) + "%" + (r[4] == null ? "" : " · " + signed(r[4], 0))));
+      box.appendChild(row);
+    });
+    var hi = Math.max.apply(null, rows.map(function(r){ return r[2]; })), lo = Math.min.apply(null, rows.map(function(r){ return r[2]; }));
+    if (rows.length >= 3 && hi > lo){
+      var bar = el("div", "lvbar"), f = function(v){ return Math.max(0, Math.min(100, (v - lo) / (hi - lo) * 100)); };
+      rows.forEach(function(r){ if (r[0] === "Now") return; var s = el("s"); s.style.left = "calc(" + f(r[2]) + "% - 1px)"; s.style.background = r[1]; bar.appendChild(s); });
+      if (now > 0){ var u = el("u"); u.style.left = f(ent > 0 ? ent : now) + "%"; bar.appendChild(u); later(function(){ u.style.left = f(now) + "%"; }); }
+      box.appendChild(bar);
+    }
+    var rr = +p.rr || (tgt > 0 && stop > 0 && ent > 0 && ent !== stop ? Math.abs(tgt - ent) / Math.abs(ent - stop) : 0);
+    if (rr) box.appendChild(el("div", "s", "Risk : reward 1:" + (Math.round(rr * 10) / 10) + (p.setup === "rsi5" ? " · sells at the stop, the take profit or after 20 trading days" : "")));
+    else if (p.setup === "rsi5") box.appendChild(el("div", "s", "No fixed take profit: it sells when the 5-day RSI closes back over 50" + (ex > 0 ? ", which takes a close above " + px(ex) : "") + ". Time limit 20 trading days."));
+    return box;
+  }
 
   // ---------- strategy switches
   var SW_PEND = "swPending";
@@ -1546,7 +1625,8 @@ details.trade dd{margin:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhe
     (b.open || []).forEach(function(p){
       var it = el("div", "item"), t = el("span", "t"); t.appendChild(sideTag(p.side)); t.appendChild(document.createTextNode(p.describe)); it.appendChild(t);
       it.appendChild(el("span", "n " + cls(p.pnlCad), signed(p.pnlCad)));
-      it.appendChild(el("span", "s", p.setup + " · in " + nyT(p.inT) + " at " + px(p.uIn) + " · " + p.stopBy.toLowerCase() + " " + px(p.stop) + (p.target ? " · target " + px(p.target) : "")));
+      it.appendChild(el("span", "s", p.setup + " · in " + nyT(p.inT) + " at " + px(p.uIn) + " · " + p.stopBy.toLowerCase() + " " + px(p.stop) + (p.target ? " · take profit " + px(p.target) + (p.rr ? " (1:" + p.rr + ")" : "") : "")));
+      if (p.id){ var acts = el("div", "acts"); acts.appendChild(closeButton(p.id, p.describe, true)); it.appendChild(acts); }
       op.appendChild(it);
     });
     var trs = ((ib.book || {}).trades || []).filter(function(t){ return t.bot === BOTS.sel; }).slice().reverse();

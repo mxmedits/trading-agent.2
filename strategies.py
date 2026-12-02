@@ -23,10 +23,15 @@ KEY = "rsi5"
 NAME = "RSI(5) pullback"
 RULE_LINES = ["Buy when the 5-day RSI is under 30", "after falling three days in a row",
               "from under 60 three days earlier", "with the price above its 200-day average",
-              "Sell when the 5-day RSI is back over 50"]
+              "Stop 3 daily ranges under the entry (never more than 15%)",
+              "Take profit at twice the risk (1:2), or sell after 20 trading days"]
 N, LOW, PRIOR, EXIT, MA, DOWN = 5, 30.0, 60.0, 50.0, 200, 3
-STOP = 0.15                 # safety stop: 15% under the entry (the original has none)
-MAX_DAYS = 20               # time limit in trading days (the original has none; the average hold is about 5)
+STOP_ATR = 3.0              # stop 3 average daily ranges under the entry...
+STOP = 0.15                 # ...but never more than 15% away
+TARGET_R = 2                # take profit at 2x the risk (Dec 2 2026 test: 1:2 beat 1:3 and 1:4 since 2015)
+RSI_EXIT = False            # the original sells when the RSI is back over 50; with a 1:2 take profit it doesn't
+MAX_DAYS = 20               # time limit in trading days
+VERSION = 2                 # rules version: 1 = RSI exit and a 15% stop (Nov 30 2026), 2 = 3-range stop and 1:2 take profit
 SLOTS = 6                   # positions at once in the portfolio test, like the agent's six stock/ETF slots
 COST = {"stock": 0.001, "etf": 0.001, "tsx": 0.001, "crypto": 0.008, "future": 0.0002}
 KIND_NAMES = {"stock": "US stocks", "etf": "US ETFs", "tsx": "Canadian stocks and ETFs", "crypto": "Crypto",
@@ -62,6 +67,21 @@ def sma_series(c, n=MA):
         if i >= n - 1:
             out[i] = s / n
     return out
+
+
+def atr_series(bars, n=14):
+    """Average true range: the plain average of the last 14 daily ranges, as the agent's daily view does."""
+    tr = [None] + [max(b["h"], p["c"]) - min(b["l"], p["c"]) for p, b in zip(bars, bars[1:])]
+    out = [None] * len(bars)
+    for i in range(n, len(bars)):
+        out[i] = sum(tr[i - n + 1:i + 1]) / n
+    return out
+
+
+def levels(price, atr):
+    """(stop, take profit) for a buy at `price`: stop 3 ranges under (at most 15%), take profit at 2x that risk."""
+    dist = min(STOP_ATR * atr, STOP * price) if atr else STOP * price
+    return price - dist, price + TARGET_R * dist
 
 
 def entry_at(c, r, m, i):
@@ -104,19 +124,22 @@ def history(ysym, utc_days=False):
 
 
 # ---------------------------------------------------------------- the backtest
-def trades_for(sym, kind, bars, stop=STOP, max_days=MAX_DAYS, cost=None):
-    """Every trade the rules would have taken in one symbol, buying and selling at the close."""
+def trades_for(sym, kind, bars, stop=STOP, max_days=MAX_DAYS, cost=None, rsi_exit=RSI_EXIT, target_r=TARGET_R, stop_atr=STOP_ATR):
+    """Every trade the rules would have taken in one symbol: bought at the close, sold at the stop or take profit
+    (checked against each day's low and high, the stop first) or at the close on the time limit."""
     cost = COST.get(kind, 0.001) if cost is None else cost
     c = [b["c"] for b in bars]
-    r, m = rsi_series(c), sma_series(c)
+    r, m, a = rsi_series(c), sma_series(c), atr_series(bars)
     out, pos = [], None
     for i in range(len(bars)):
         if pos:
             b = bars[i]
             hit = None
-            if stop and b["l"] <= pos["stop"]:
-                hit = (min(b["o"], pos["stop"]), "safety stop")
-            elif r[i] is not None and r[i] > EXIT:
+            if pos["stop"] and b["l"] <= pos["stop"]:
+                hit = (min(b["o"], pos["stop"]), "stop")
+            elif pos["tp"] and b["h"] >= pos["tp"]:
+                hit = (max(b["o"], pos["tp"]), "take profit")
+            elif rsi_exit and r[i] is not None and r[i] > EXIT:
                 hit = (c[i], "RSI back over 50")
             elif max_days and i - pos["i"] >= max_days:
                 hit = (c[i], "time limit")
@@ -127,8 +150,9 @@ def trades_for(sym, kind, bars, stop=STOP, max_days=MAX_DAYS, cost=None):
                 pos = None
             continue
         if entry_at(c, r, m, i):
-            px = c[i] * (1 + cost)
-            pos = {"d": bars[i]["d"], "px": px, "i": i, "stop": c[i] * (1 - stop) if stop else 0, "rsi": r[i]}
+            dist = min(stop_atr * a[i], stop * c[i]) if (stop_atr and a[i]) else (stop * c[i] if stop else 0)
+            pos = {"d": bars[i]["d"], "px": c[i] * (1 + cost), "i": i, "stop": c[i] - dist if dist else 0,
+                   "tp": c[i] + target_r * dist if (target_r and dist) else 0, "rsi": r[i]}
     return out
 
 
@@ -215,6 +239,7 @@ def backtest(data, spy=None):
         if len(x["bars"]) > MA + 20:
             every += trades_for(sym, x["kind"], x["bars"])
     out = {"strategy": NAME, "rules": RULE_LINES, "stopPct": STOP * 100, "maxDays": MAX_DAYS, "symbols": len(data),
+           "version": VERSION, "targetR": TARGET_R, "stopAtr": STOP_ATR,
            "all": block(every), "kinds": {}, "decades": {}, "exits": {}, "symbolsTop": [], "symbolsWorst": []}
     for k in KIND_NAMES:
         ks = [t for t in every if t["kind"] == k]
@@ -281,6 +306,11 @@ def live_entry(p, price):
     sma = (p["sum199"] + price) / MA
     ok = rt < LOW and rt < p["r1"] < p["r2"] < p["r3"] and p["r3"] < PRIOR and price > sma
     return ok, rt, sma
+
+
+def exit_level(p):
+    """The close that would put the 5-day RSI over 50: above prev + 4 x (average loss - average gain)."""
+    return p["prev"] + (N - 1) * (p["al"] - p["ag"])
 
 
 def near(p):

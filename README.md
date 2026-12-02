@@ -62,8 +62,10 @@ Six bots run the 1-minute rules from Nick Fischer's "QQQ bots" reel, one per mar
   opening-range break (first 15 minutes, once each way a day) and trend continuation (EMAs stacked, a pullback to the 9 EMA).
 - **Filters**: trend (no buys while the 50 EMA falls, no puts or shorts while it rises), chop (no trades after 4 VWAP
   crossings in 30 minutes), RSI past 75 / 25, and costs (no trade when buying and selling costs over a quarter of the risk).
-- **Exits**: a stop on every trade (1.5 one-minute ranges), a profit lock (+0.25R once up 1R), a trailing stop (1R behind
-  the best price from +1.5R), a quick target at 2R on crossing trades, 30/90-minute time stops, flat 5 minutes before the close.
+- **Exits**: a stop on every trade (1.5 one-minute ranges), a take profit at 1:3 (VWAP cross, EMA50 cross, opening-range
+  break) or 1:4 (trend continuation), a profit lock (+0.25R once up 1R), a trailing stop (1R behind the best price from
+  +1.5R), 30/90-minute time stops, flat 5 minutes before the close. (Dec 2 2026 test of 1:2, 1:3, 1:4 and mixes on the
+  last month: this mix did best, still without a reliable edge.)
 - **Brakes**: 1% of the bots' study money at risk a trade ("Medium"); each bot stops for the day at -2% or +3%, or after 15 trades.
   The account's own limits still apply: the 15% open-risk cap, the -5% day and -10% week pauses, CPI/jobs mornings and Fed afternoons.
 - **Every trade logs** why it bought: the setup, the EMAs, VWAP and the gap to it, RSI, the price in and out, and how long it held.
@@ -93,6 +95,17 @@ Every strategy also has to earn its place:
 - **The intraday bots** trade their own study money (CAD 10,000 from Dec 2 2026) and never the account. Before that they
   traded the account: 109 trades, -$733.
 
+## Levels and closing a trade yourself
+
+Every holding on the main page shows its entry, the price now, the stop loss and the take profit, each with its % and
+dollar result, a bar placing them side by side, and the risk : reward (1:2 for RSI(5) and the daily setups, 1:3 or 1:4
+for the bots). The strategy charts draw the same levels live on each open trade.
+
+**Close trade:** tap it, then tap again to confirm. GitHub opens with `close: SYMBOL@entry time` filled in; tap Submit.
+At its next check (about 5 minutes) the agent sells at the market price, or queues it for the next open if that market
+is closed (crypto never closes), replies on the issue and posts the result to the alerts. Bot trades close at their next
+1-minute candle. Only the owner's requests count.
+
 ## Strategy charts
 
 **Page:** https://mxmedits.github.io/trading-agent.2/charts.html (linked from the main page as "Strategy charts").
@@ -111,18 +124,28 @@ A new strategy only needs a chart builder in `charts.py`; the page draws any cha
 
 From quantifiedstrategies.com, run on the whole market: every liquid US stock and ETF (about 1,800 a day), the TSX
 list and the top 100 coins. Buy at the close when the 5-day RSI is under 30 after falling three days in a row, from
-under 60 three days earlier, with the price above its 200-day average. Sell at the close when the 5-day RSI is back
-over 50. The agent adds a 15% safety stop and a 20-trading-day limit (the original has neither).
+under 60 three days earlier, with the price above its 200-day average.
+
+**Exits (since Dec 2 2026):** a stop 3 average daily ranges under the entry (never more than 15%), a take profit at twice
+that risk (1:2), and a 20-trading-day limit. The original sold when the 5-day RSI closed back over 50; with a fixed
+take profit that exit is dropped. Open trades from the first rules moved to these levels on Dec 2.
 
 - Each market morning it reads a year of daily closes for every liquid symbol and keeps the ones two days into a
   pullback; at 3:50 PM New York it checks them with live prices (12:50 PM on early-close days). Coins are checked after
   midnight UTC, when their day closes. If a close check is missed, yesterday's signals are acted on at the next open.
-- Same account rules as every trade: 5% risk at the stop, 25% of the sleeve per position, six stock/ETF slots,
-  4 entries a day, the 15% open-risk cap, no stock held into earnings, no repeat of a bet already held.
+- Same account rules as every trade: 2% risk at the stop until proven, 25% of the sleeve per position, six stock/ETF
+  slots, 4 entries a day, the 15% open-risk cap, no stock held into earnings, no repeat of a bet already held.
 - Most oversold first when there are more signals than free slots. Not switched off by the 8-trade rule.
 
-**Since-inception test** (Nov 30 2026, 402 of today's most traded symbols, every day Yahoo has, 0.1% cost each way,
-0.8% for coins): about 30,000 trades, 71% winners, +0.6% a trade. SPY alone since 1993: 92 trades, 89% winners,
+**Risk : reward test (Dec 2 2026, same 400 symbols since each one's first day):** with the RSI exit, a take profit never
+gets reached, so it changes nothing. Without it: a 1:2 take profit with a 3-range stop made +13.6% a year since 1994
+and +11.0% since 2015 as a six-slot account (the first rules: +16.1% and +8.4%; the S&P 500: +10.7% and +13.0%).
+1:3 and 1:4 did better before 2015 and worse after; choosing 1:2, 1:3 or 1:4 per trade by the room to the recent high
+did worse than a flat 1:2. It now wins about 54% of trades (was 71%) but makes about twice as much per trade
+(+1.2% vs +0.6%), holding about 16 days. On crypto it's about break-even.
+
+**First rules' since-inception test** (Nov 30 2026, 402 of today's most traded symbols, every day Yahoo has, 0.1% cost
+each way, 0.8% for coins): about 30,000 trades, 71% winners, +0.6% a trade. SPY alone since 1993: 92 trades, 89% winners,
 +1.3% a trade. Bitcoin since 2014: 40 trades, 70% winners. As one account holding six at a time since 1994: +16% a
 year with a worst drop of 41% (S&P 500: +10.7%, 55%), but since 2015 only +8.4% a year against the S&P's +13%. The
 list is today's survivors, so the past looks better than it was. It reruns every other Sunday; results show on the page.
