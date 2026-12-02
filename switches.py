@@ -1,0 +1,96 @@
+"""Strategy switches you flip from the page, and the rules every strategy has to pass to trade the account.
+
+Switching from the page: each switch opens a GitHub "new issue" form already filled in (title "Turn off RSI(5) pullback",
+body "switch: rsi5=off"). You tap Submit. At its next check the agent reads open issues, applies the ones written by the
+repository's owner (GitHub marks them OWNER), replies "Done" and closes them. Issues from anyone else are ignored.
+No password or key is ever stored in the page.
+
+Every strategy also has to earn its place:
+  - its backtest, after costs, must beat simply holding the S&P 500 over the same years, or it doesn't trade the account;
+  - it risks 2% a trade until it has 50 closed live trades with a positive average result, then the account's 5%.
+The intraday bots trade their own study money, never the account.
+"""
+import json
+import re
+
+from core import http, log, SETUP_NAMES
+
+SETUPS = ["breakout", "pullback", "news", "earnings", "breakdown", "rally_short", "news_short", "earnings_short"]
+BOT_KEYS = ["options", "stocks", "etfs", "futures", "commodities", "crypto"]
+BOT_NAMES = {"options": "Options bot", "stocks": "Stocks bot", "etfs": "ETFs bot", "futures": "Futures bot",
+             "commodities": "Commodities bot", "crypto": "Crypto bot"}
+
+NAMES = {"daily": "Daily setups", "rsi5": "RSI(5) pullback", "bots": "Intraday bots"}
+NAMES.update({"setup:" + s: SETUP_NAMES.get(s, s) for s in SETUPS})
+NAMES.update({"bot:" + b: BOT_NAMES[b] for b in BOT_KEYS})
+DEFAULTS = {k: True for k in NAMES}
+DEFAULTS["setup:pullback"] = False      # switched off by the two-year backtest (it lost money in both years)
+
+PROVING_RISK = 0.02                     # risk a trade until a strategy has proved itself live
+PROVE_TRADES = 50
+
+
+def settings(state):
+    s = state.setdefault("settings", {})
+    for k, v in DEFAULTS.items():
+        s.setdefault(k, v)
+    for k in list(s):
+        if k not in DEFAULTS:
+            s.pop(k)
+    return s
+
+
+def on(state, key):
+    return bool(settings(state).get(key, DEFAULTS.get(key, True)))
+
+
+LINE = re.compile(r"^\s*switch:\s*([a-z0-9_:]+)\s*=\s*(on|off)\s*$", re.I | re.M)
+
+
+def read_requests(state, repo, token, dry=False):
+    """Apply switch requests from open issues written by the owner. Returns plain-words lines for the floor and alerts."""
+    if not repo or not token:
+        return []
+    h = {"Authorization": "Bearer " + token, "Accept": "application/vnd.github+json",
+         "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "trading-agent", "Content-Type": "application/json"}
+    base = "https://api.github.com/repos/%s/issues" % repo
+    try:
+        s, b = http(base + "?state=open&per_page=50&sort=created&direction=asc", h, tries=1)
+    except ConnectionError as e:
+        log("Switch requests not read: %s" % e)
+        return []
+    if s != 200:
+        return []
+    seen = state.setdefault("switchSeen", [])
+    done = []
+    for i in json.loads(b):
+        if "pull_request" in i or i["number"] in seen:
+            continue
+        found = LINE.findall(i.get("body") or "")
+        if not found:
+            continue
+        seen.append(i["number"])
+        if i.get("author_association") != "OWNER":
+            log("Switch request #%d ignored: not from the owner" % i["number"])
+            continue
+        applied = []
+        cur = settings(state)
+        for key, val in found:
+            key = key.lower()
+            if key not in DEFAULTS:
+                applied.append("%s isn't a switch I know" % key)
+                continue
+            cur[key] = val.lower() == "on"
+            applied.append("%s is now %s" % (NAMES[key], "on" if cur[key] else "off"))
+        msg = "Done: " + "; ".join(applied) + ". It applies from this check on." if applied else "Nothing to change."
+        done.append(msg)
+        if dry:
+            continue
+        try:
+            http("%s/%d/comments" % (base, i["number"]), h, data=json.dumps({"body": msg}).encode(), method="POST", tries=1)
+            http("%s/%d" % (base, i["number"]), h, data=json.dumps({"state": "closed", "state_reason": "completed"}).encode(),
+                 method="PATCH", tries=1)
+        except ConnectionError as e:
+            log("Switch request #%d applied but not closed: %s" % (i["number"], e))
+    state["switchSeen"] = seen[-200:]
+    return done

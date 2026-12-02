@@ -383,6 +383,7 @@ class Engine:
         for k, v in (("positions", {}), ("trades", []), ("days", {}), ("last", {}), ("used", {}), ("cool", {})):
             book.setdefault(k, v)
         self.opt = opt or {}           # underlying -> {"iv", "hs", "expiry": date or None, "quotes": {(strike, right): (bid, ask, iv)}}
+        self.paused = set()            # bots you switched off: they finish what they hold, no new trades
         self.say = say or (lambda *a, **k: None)
         self.note = note or (lambda *a, **k: None)
         self.skips = {}
@@ -423,7 +424,7 @@ class Engine:
         enter_ok, _, flat = window(hours, ind, i)
         if p:
             self.manage(pid, p, b, ind, i, flat)
-        if pid in self.b["positions"] or not may_enter or not enter_ok or flat or not self.ctl["auto"]:
+        if pid in self.b["positions"] or not may_enter or not enter_ok or flat or not self.ctl["auto"] or bot in self.paused:
             return
         d0 = ind["date"][i]
         if self.braked(bot, d0):
@@ -967,6 +968,91 @@ class LiveAcct:
         return True, ""
 
 
+class StudyAcct:
+    """The bots' own study money (CAD 10,000 at the start, 70% in US dollars, 30% Canadian, like the main book).
+    It never touches the agent's paper account. Same pauses as the account: -5% in a day, -10% in a week."""
+
+    START = 10000.0
+
+    def __init__(self, run, st):
+        self.r = run
+        self.fx = run.fx
+        f = st.get("study")
+        if not f:
+            f = {"usd": self.START * 0.7 / run.fx, "cad": self.START * 0.3, "start": self.START,
+                 "since": run.today.isoformat()}
+            st["study"] = f
+        self.f = self.cash = f
+        self.book = st.setdefault("book", {})
+
+    def equity(self):
+        eq = self.f["usd"] * self.fx + self.f["cad"] + sum(value_cad(p, self.fx) for p in self.book.get("positions", {}).values())
+        self.f["equityCad"] = round(eq, 2)
+        return eq
+
+    def sleeve(self, s):
+        pos = self.book.get("positions", {}).values()
+        if s == "cad":
+            return self.f["cad"] + sum(value_cad(p, self.fx) for p in pos if p["inst"] == "crypto")
+        return self.f["usd"] * self.fx + sum(value_cad(p, self.fx) for p in pos if p["inst"] != "crypto")
+
+    def free_usd(self):
+        return self.f["usd"] - sum(locked_usd(p) for p in self.book.get("positions", {}).values())
+
+    def risk_room(self):
+        return RULES["max_open_risk_pct"] * self.equity() - sum(open_risk_cad(p) for p in self.book.get("positions", {}).values())
+
+    def day_start(self):
+        return self.f.get("dayStart") or self.equity()
+
+    def roll(self):
+        r, f = self.r, self.f
+        today = r.today.isoformat()
+        if f.get("day") != today:
+            f["day"] = today
+            f["dayStart"] = round(self.equity(), 2)
+        wk = (r.today - dt.timedelta(days=r.today.weekday())).isoformat()
+        if f.get("week") != wk:
+            f["week"] = wk
+            f["weekStart"] = round(self.equity(), 2)
+
+    def allowed(self, bot, inst, t):
+        f, r = self.f, self.r
+        eq = self.equity()
+        if eq <= f["dayStart"] * (1 - RULES["day_loss_pct"]):
+            return False, "the study money is down 5% today"
+        if eq <= f["weekStart"] * (1 - RULES["week_loss_pct"]):
+            return False, "the study money is down 10% this week"
+        ny = to_ny(epoch_to_utc(t))
+        m = ny.hour * 60 + ny.minute
+        if ny.date().isoformat() in r.fomc_days and 13 * 60 + 30 <= m <= 15 * 60:
+            return False, "Fed decision this afternoon"
+        if ny.date() == r.today and r.econ:
+            if inst in ("stock", "etf", "option") and m < 10 * 60 + 30:
+                return False, "%s report morning: nothing before 10:30" % r.econ
+            if inst == "future" and 8 * 60 <= m < 9 * 60 + 30:
+                return False, "%s report morning: no futures 8:00 to 9:30" % r.econ
+        return True, ""
+
+
+def move_to_study(run, st):
+    """Once: the bots stop using the agent's account. Anything they hold moves to the study money at today's value."""
+    if st.get("mode") == "study":
+        return
+    acct = StudyAcct(run, st)
+    for p in st.get("book", {}).get("positions", {}).values():
+        v = value_cad(p, run.fx)
+        cur, amt = ("cad", v) if p["inst"] == "crypto" else ("usd", v / run.fx)
+        run.f[cur] += amt
+        acct.f[cur] -= amt
+    tot = st.get("book", {}).pop("totals", {}) or {}
+    st["beforeStudy"] = {"until": run.today.isoformat(), "n": sum(v["n"] for v in tot.values()),
+                         "w": sum(v["w"] for v in tot.values()), "pnl": round(sum(v["pnl"] for v in tot.values()), 2), "bots": tot}
+    st["mode"] = "study"
+    st["studySince"] = run.today.isoformat()
+    run.recompute()
+
+
 class Desk:
     """Runs the six bots once per agent run and keeps what the page shows."""
 
@@ -1055,24 +1141,28 @@ class Desk:
         econ = r.econ_today() if r.market_day else []
         r.econ = " and ".join(econ)
         now_t = epoch(r.now)
-        acct = LiveAcct(r)
+        move_to_study(r, st)
+        acct = StudyAcct(r, st)
+        acct.roll()
         want_opt = "options" in self.bset and (self.active(self.bset["options"]) or
                                                any(p["inst"] == "option" for p in book.get("positions", {}).values()))
         eng = Engine(book, acct, ctl, opt=self.options_context() if want_opt else {}, say=self.say)
-        st.update({"controls": ctl, "riskPct": RISK[ctl["risk"]] * 100, "lossBrakePct": LOSS_BRAKE * 100,
+        st.update({"controls": ctl, "riskPct": RISK[ctl["risk"]] * 100, "lossBrakePct": LOSS_BRAKE * 100, "study": acct.f,
                    "profitBrakePct": PROFIT_BRAKE * 100, "maxTrades": MAX_TRADES, "checkedAt": now_t})
         st.setdefault("bots", {})
         for k in list(st["bots"]):
             if k not in self.bset:
                 st["bots"].pop(k)
         n_before = len(book.get("trades", []))
+        import switches
+        eng.paused = {k for k in self.bset if not switches.on(r.s, "bots") or not switches.on(r.s, "bot:" + k)}
         for k, cfg in self.bset.items():
             view = st["bots"].setdefault(k, {})
             view.update({"name": cfg["name"], "inst": cfg["inst"], "symbols": cfg["symbols"], "hours": cfg["hours"],
                          "longOnly": bool(cfg.get("long_only"))})
             holding = any(p["bot"] == k for p in book.get("positions", {}).values())
             if not (self.active(cfg) or holding):
-                view.update({"status": self.idle_status(cfg), "live": False, "banner": None})
+                view.update({"status": "Off · switched off by you" if k in eng.paused else self.idle_status(cfg), "live": False, "banner": None})
                 continue
             series = {}
             for s in cfg["symbols"]:
@@ -1144,7 +1234,9 @@ class Desk:
         i, items = lists[focus]
         fb = series[focus][1]
         banner = "Signal forming, but a filter says no" if any("says no" in it["state"] for it in items) else None
-        if day.get("brake"):
+        if k in eng.paused:
+            status = "Off · switched off by you" + (" (finishing what it holds)" if pos else "")
+        elif day.get("brake"):
             status = "Done for today · %s hit" % day["brake"]
         elif pos:
             p = pos[0]

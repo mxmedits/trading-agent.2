@@ -35,6 +35,7 @@ from floor import Floor, fail_words
 import intraday
 import strategies
 import charts
+import switches
 
 
 def kind_group(kind):
@@ -208,8 +209,12 @@ class Run:
         p["pnlPct"] = round(pnl / abs(p["costCad"]) * 100, 2) if p.get("costCad") else 0.0
 
     def ib_positions(self):
-        """Open positions of the intraday bots (intraday.py). They share this book's cash, value and limits."""
-        return list(((self.s.get("intraday") or {}).get("book") or {}).get("positions", {}).values())
+        """Open positions of the intraday bots (intraday.py) while they used this book's cash. Since Dec 2 2026 they
+        trade their own study money, so this is empty."""
+        ib = self.s.get("intraday") or {}
+        if ib.get("mode") == "study":
+            return []
+        return list((ib.get("book") or {}).get("positions", {}).values())
 
     def ib_value(self, sleeve=None):
         return sum(intraday.value_cad(p, self.fx) for p in self.ib_positions()
@@ -1213,7 +1218,7 @@ class Run:
             return []
         spark = yahoo_spark_daily([v[0] for v in FUTURES.values()], self.replay_now)
         pre, fits, too_big = [], [], []
-        risk_usd = RULES["risk_pct"] * self.f["equityCad"] / self.fx
+        risk_usd = self.risk_pct("daily") * self.f["equityCad"] / self.fx
         margin_cap = RULES["future_margin_cap_pct"] * self.sleeve_value("usd") / self.fx
         for code, (y, mult, mfrac, name) in FUTURES.items():
             dv = daily_view(spark.get(y), self.today, False, 1.0)
@@ -1361,7 +1366,14 @@ class Run:
         self.floor_idea(c, need, setup, why)
         if c["score"] < need or not setup:
             return
-        if setup in RULES["setups_off"]:
+        gate = self.strategy_gate("daily", setup)
+        if gate:
+            self.blocked.append({"symbol": label, "failed": [gate]})
+            if c.get("talk"):
+                self.floor.say("pm", "Pass on %s: %s." % (sym, gate[0].lower() + gate[1:]), sym=sym, kind="block",
+                               key="gate:%s:%s" % (sym, self.today), hours=20)
+            return
+        if setup in RULES["setups_off"] and not switches.settings(self.s).get("setup:" + setup):
             self.blocked.append({"symbol": label, "failed": ["Setup switched off by the backtest"]})
             if c.get("talk"):
                 self.floor.say("pm", "Pass on %s: the %s setup is switched off. It lost money in both years of the backtest." % (
@@ -1374,7 +1386,7 @@ class Run:
             return
         allowed = {"stock": self.stocks_ok, "etf": self.stocks_ok, "crypto": self.crypto_ok, "future": self.futures_ok}[kind]
         price, stop, target, rep = self.plan(c)
-        risk_cad = RULES["risk_pct"] * f["equityCad"]
+        risk_cad = self.risk_pct("daily") * f["equityCad"]
         fx = self.fx
         inst, opt = kind, None
         if kind == "stock" and not c.get("market") and c["score"] >= RULES["option_score"] and self.count("option") < RULES["max_pos"]["option"]:
@@ -1452,7 +1464,7 @@ class Run:
         chk = order_check(o)
         failed = list(chk["failed"])
         if kind == "future" and c.get("contracts", 0) < 1:
-            failed.append("One contract risks more than %d%% of the account" % round(RULES["risk_pct"] * 100))
+            failed.append("One contract risks more than %g%% of the account" % round(self.risk_pct("daily") * 100, 1))
         if c.get("sizing") is not None and not c.get("shares"):
             failed.append("Sizing: %s" % str(c["sizing"].get("refusal") or "not even one whole share fits")[:120])
         passed = sum(1 for r in chk["rules"] if r["ok"])
@@ -1521,6 +1533,129 @@ class Run:
                            "At 1%% risk: %+.2fR, %+.1f%%." % (live["trades"], live["avgR"], live["returnPct"], live["maxDrawdownPct"],
                                                            ", and hit the -15% stop" if live["halted"] else "", one["avgR"], one["returnPct"]),
                            to="pm", kind="meeting")
+
+    # ---------------------------------------------------------- switches, the test gate and risk per strategy (switches.py)
+    @addon(None)
+    def apply_switches(self):
+        switches.settings(self.s)
+        if self.replay_now or self.dry:
+            return
+        for line in switches.read_requests(self.s, os.environ.get("AGENT_GITHUB_REPO"), os.environ.get("AGENT_GITHUB_TOKEN")):
+            self.events.append("Switch: " + line)
+            self.floor.say("pm", "You changed a switch. " + line, kind="meeting")
+            self.scanned = True
+
+    def strategy_gate(self, key, setup=None):
+        """None when the strategy may open a trade on the account, or the reason it may not."""
+        if not switches.on(self.s, key):
+            return "Switched off by you"
+        if setup and ("setup:" + setup) in switches.DEFAULTS and not switches.on(self.s, "setup:" + setup):
+            return "%s switched off by you" % SETUP_NAMES.get(setup, setup)
+        st = (self.s.get("strategyStatus") or {}).get(key) or {}
+        if st.get("test") and st["test"].get("beats") is False:
+            return "Hasn't beaten buy-and-hold in its test"
+        return None
+
+    def live_record(self, key):
+        by = self.f["stats"]["bySetup"]
+        rows = [v for k, v in by.items() if (k == strategies.KEY) == (key == strategies.KEY)]
+        n = sum(v["n"] for v in rows)
+        r = sum(v["r"] for v in rows)
+        w = sum(v["wins"] for v in rows)
+        pnl = sum(t.get("pnlCad", 0) for t in self.s["trades"] if t.get("side") in ("SELL", "COVER")
+                  and ((t.get("setup") == strategies.KEY) == (key == strategies.KEY)))
+        held = sum(1 for p in self.s["positions"].values() if (p.get("setup") == strategies.KEY) == (key == strategies.KEY))
+        return {"n": n, "wins": w, "avgR": round(r / n, 3) if n else None, "pnl": round(pnl, 2), "open": held}
+
+    def risk_pct(self, key):
+        """2% a trade until 50 closed live trades with a positive average, then the account's 5%."""
+        rec = self.live_record(key)
+        if rec["n"] >= switches.PROVE_TRADES and (rec["avgR"] or 0) > 0:
+            return RULES["risk_pct"]
+        return min(switches.PROVING_RISK, RULES["risk_pct"])
+
+    def spy_return(self, d0, d1):
+        """S&P 500 (SPY) bought on d0 and held to d1, with dividends, in %."""
+        cache = self.s.setdefault("strategyStatus", {}).setdefault("_spy", {})
+        k = "%s|%s" % (d0, d1)
+        if k in cache:
+            return cache[k]
+        bars = strategies.history("SPY")
+        a = [b for b in bars if b["d"] >= d0]
+        z = [b for b in bars if b["d"] <= d1]
+        if not a or not z:
+            return None
+        cache[k] = round((z[-1]["c"] / a[0]["c"] - 1) * 100, 2)
+        if len(cache) > 8:
+            cache.pop(next(iter(cache)))
+        return cache[k]
+
+    @addon(None)
+    def strategy_status(self):
+        """For the page: each strategy's switch, its test against buy-and-hold, its live record and the risk it trades at."""
+        s = self.s
+        out = s.setdefault("strategyStatus", {})
+        # the agent's own daily setups: the two-year backtest of the live rules
+        bt = s.get("backtest") or {}
+        live = next((v for v in bt.get("summary") or [] if v.get("variant") == "live rules"), None)
+        test = None
+        if live and bt.get("from") and bt.get("asOf"):
+            spy = self.spy_return(bt["from"], bt["asOf"])
+            test = {"what": "2 years of daily prices, %d symbols" % bt.get("symbols", 0), "from": bt["from"], "to": bt["asOf"],
+                    "result": live["returnPct"], "bench": spy, "unit": "total", "beats": None if spy is None else live["returnPct"] > spy,
+                    "trades": live["trades"], "win": live["winRate"]}
+        out["daily"] = self.status_row("daily", test, "account")
+        out["daily"]["setups"] = {k: switches.on(s, "setup:" + k) for k in switches.SETUPS}
+        # RSI(5) pullback: the since-inception test as one account, against the S&P 500 over the same years
+        t = ((s.get("strategies") or {}).get(strategies.KEY) or {}).get("test") or {}
+        pf, p15 = t.get("portfolio") or {}, t.get("portfolio2015") or {}
+        test = None
+        if pf.get("cagr") is not None and (pf.get("spy") or {}).get("cagr") is not None:
+            test = {"what": "every day since %s, %s trades" % (str(pf.get("from"))[:4], "{:,}".format((t.get("all") or {}).get("n", 0))),
+                    "from": pf.get("from"), "to": pf.get("to"), "result": pf["cagr"], "bench": pf["spy"]["cagr"], "unit": "a year",
+                    "beats": pf["cagr"] > pf["spy"]["cagr"], "win": (t.get("all") or {}).get("win"), "maxDD": pf.get("maxDD"),
+                    "benchDD": pf["spy"].get("maxDD"),
+                    "recent": {"from": p15.get("from"), "result": p15.get("cagr"), "bench": (p15.get("spy") or {}).get("cagr")}}
+        out[strategies.KEY] = self.status_row(strategies.KEY, test, "account")
+        # intraday bots: study money only
+        ib = s.get("intraday") or {}
+        bt2 = ib.get("backtest") or {}
+        rr = ((bt2.get("variants") or {}).get("reel rules") or {}).get("all") or {}
+        test = None
+        if rr.get("n") and bt2.get("from"):
+            d0 = to_ny(epoch_to_utc(bt2["from"])).date().isoformat()
+            d1 = to_ny(epoch_to_utc(bt2["to"])).date().isoformat()
+            spy = self.spy_return(d0, d1)
+            res = round(rr["pnl"] / 100.0, 2)       # on CAD 10,000
+            test = {"what": "the last month of 1-minute prices, %d trades" % rr["n"], "from": d0, "to": d1, "result": res,
+                    "bench": spy, "unit": "total", "beats": None if spy is None else res > spy, "win": rr.get("win")}
+        row = self.status_row("bots", test, "study")
+        tot = (ib.get("book") or {}).get("totals") or {}
+        row["live"] = {"n": sum(v["n"] for v in tot.values()), "wins": sum(v["w"] for v in tot.values()),
+                       "pnl": round(sum(v["pnl"] for v in tot.values()), 2), "open": len((ib.get("book") or {}).get("positions") or {})}
+        study = ib.get("study") or {}
+        row["study"] = {"equity": study.get("equityCad"), "start": study.get("start"), "since": study.get("since")}
+        row["bots"] = {k: switches.on(s, "bot:" + k) for k in switches.BOT_KEYS}
+        row["before"] = ib.get("beforeStudy")
+        row["trading"] = switches.on(s, "bots")
+        row["why"] = "Trades its own study money, never the account" if row["trading"] else "Switched off by you"
+        out["bots"] = row
+
+    def status_row(self, key, test, mode):
+        on = switches.on(self.s, key)
+        rec = self.live_record(key) if mode == "account" else {}
+        risk = self.risk_pct(key) * 100 if mode == "account" else None
+        if not on:
+            why, trading = "Switched off by you", False
+        elif test and test.get("beats") is False:
+            why, trading = "Not trading: hasn't beaten buy-and-hold in its test", False
+        elif mode == "account":
+            proven = risk >= RULES["risk_pct"] * 100
+            why, trading = ("Trading at %g%% a trade" % risk) + ("" if proven else " until 50 live trades show an edge"), True
+        else:
+            why, trading = "", True
+        return {"name": switches.NAMES[key], "on": on, "test": test, "live": rec, "risk": risk, "mode": mode,
+                "trading": trading, "why": why}
 
     # ---------------------------------------------------------- trade charts (charts.py, docs/charts.json)
     def chart_index(self):
@@ -1703,6 +1838,9 @@ class Run:
         f, fx = self.f, self.fx
         tsx = pr.get("tsx")
         kind = pr.get("kind", "stock")
+        gate = self.strategy_gate(strategies.KEY)
+        if gate:
+            return gate
         if self.block_reason:
             return self.block_reason
         if tsx and self.today.isoformat() in TSX_HOLIDAYS:
@@ -1727,7 +1865,7 @@ class Run:
             return "same bet as %s (%.0f%% alike)" % bet
         stop = price * (1 - strategies.STOP)
         eq = f["equityCad"]
-        risk_budget = RULES["risk_pct"] * eq
+        risk_budget = self.risk_pct(strategies.KEY) * eq
         sleeve = "cad" if tsx else "usd"
         cash_cad = f["cad"] if tsx else self.free_usd() * fx
         value = min(risk_budget / strategies.STOP, RULES["equity_cap_pct"] * self.sleeve_value(sleeve), cash_cad * 0.98)
@@ -1803,6 +1941,9 @@ class Run:
 
     def strategy_crypto_enter(self, sym, price, rt, sma):
         f, fx = self.f, self.fx
+        gate = self.strategy_gate(strategies.KEY)
+        if gate:
+            return gate
         if self.block_reason:
             return self.block_reason
         if self.count("crypto") >= RULES["max_pos"]["crypto"]:
@@ -1815,7 +1956,7 @@ class Run:
         if bet:
             return "same bet as %s (%.0f%% alike)" % bet
         eq = f["equityCad"]
-        value = min(RULES["risk_pct"] * eq / strategies.STOP, RULES["crypto_cap_pct"] * self.sleeve_value("cad"), f["cad"] * 0.98)
+        value = min(self.risk_pct(strategies.KEY) * eq / strategies.STOP, RULES["crypto_cap_pct"] * self.sleeve_value("cad"), f["cad"] * 0.98)
         if value < 25:
             return "not enough crypto cash"
         loss = value * (strategies.STOP + RULES["slip"]["crypto"])
@@ -2011,7 +2152,7 @@ class Run:
 
     @addon(False)
     def pack_risk(self, sym, side, usd, price, stop, target, setup, shares=None):
-        cfg = self.pack_cfg(1.5 * RULES["risk_pct"] * self.f["equityCad"] / self.fx)
+        cfg = self.pack_cfg(1.5 * self.risk_pct("daily") * self.f["equityCad"] / self.fx)
         with open(os.path.join(self.work, "trader", "config.json"), "w") as fh:
             json.dump(cfg, fh)
         if not shares:
@@ -2300,6 +2441,7 @@ class Run:
                                                           "open day" if self.market_day else "closed today"))
         self.bookkeeping()
         self.mark()
+        self.apply_switches()
         self.live = LiveDesk(self)
         self.live.start()
         if self.market_day and not self.replay_now:
@@ -2321,6 +2463,7 @@ class Run:
         self.gate()
         self.pack_clock()
         self.intraday_bots()
+        self.strategy_status()
         self.strategy_trade()
         self.charts_refresh()
         if self.type == "OPEN":

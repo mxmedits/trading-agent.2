@@ -64,7 +64,7 @@ Six bots run the 1-minute rules from Nick Fischer's "QQQ bots" reel, one per mar
   crossings in 30 minutes), RSI past 75 / 25, and costs (no trade when buying and selling costs over a quarter of the risk).
 - **Exits**: a stop on every trade (1.5 one-minute ranges), a profit lock (+0.25R once up 1R), a trailing stop (1R behind
   the best price from +1.5R), a quick target at 2R on crossing trades, 30/90-minute time stops, flat 5 minutes before the close.
-- **Brakes**: 1% of the account at risk a trade ("Medium"); each bot stops for the day at -2% or +3%, or after 15 trades.
+- **Brakes**: 1% of the bots' study money at risk a trade ("Medium"); each bot stops for the day at -2% or +3%, or after 15 trades.
   The account's own limits still apply: the 15% open-risk cap, the -5% day and -10% week pauses, CPI/jobs mornings and Fed afternoons.
 - **Every trade logs** why it bought: the setup, the EMAs, VWAP and the gap to it, RSI, the price in and out, and how long it held.
 - The agent checks in every 5 minutes; each check plays through the candles that closed since the last one, using only what was
@@ -76,6 +76,22 @@ Six bots run the 1-minute rules from Nick Fischer's "QQQ bots" reel, one per mar
   It reruns every Saturday on the latest 30 days and shows on the page.
 
 Change the controls in `config.json` under `"intraday"`, e.g. `{"controls": {"risk": "low", "style": "trend"}, "bots": {"crypto": {"on": false}}}`.
+
+## Strategy switches, the buy-and-hold test and risk
+
+On the main page, under **Strategies**, every strategy has an on/off switch, and the agent's own daily setups and each
+intraday bot have their own. A switch opens GitHub's "new issue" form already filled in (for example
+`switch: rsi5=off`); tap Submit. At its next check the agent applies switch requests written by the repository's owner,
+replies "Done" and closes the issue. Requests from anyone else are ignored, and no key is stored in the page.
+
+Every strategy also has to earn its place:
+- **The test:** it trades the account only if its backtest, after costs, beat simply holding the S&P 500 (SPY) over the
+  same dates. On Dec 2 2026: RSI(5) pullback +16.5% a year vs +10.7% since 1994 (trading); the daily setups -17.8% vs
+  +24.4% over two years (not trading).
+- **Risk:** 2% of the account a trade until the strategy has 50 closed live trades with a positive average result,
+  then the account's 5%.
+- **The intraday bots** trade their own study money (CAD 10,000 from Dec 2 2026) and never the account. Before that they
+  traded the account: 109 trades, -$733.
 
 ## Strategy charts
 
@@ -113,7 +129,7 @@ list is today's survivors, so the past looks better than it was. It reruns every
 
 ## Risk and the backtest
 
-Each trade risks up to 5% of the account (your choice, Nov 18 2026), with at most 15% at risk across all open trades.
+Each trade risks 2% of the account until its strategy has 50 closed live trades with an edge, then up to 5% (your choice, Nov 18 2026), with at most 15% at risk across all open trades.
 The agent pauses after losing 5% in a day or 10% in a week, and stops for good at -15%. A stock or ETF position is
 also capped at 25% of its currency's share of the account, so most stock trades risk well under 5%.
 
@@ -179,6 +195,7 @@ To stop it: **Actions → agent → ⋯ → Disable workflow**.
 | `backtest.py` | the two-year backtest of the agent's own daily rules |
 | `intraday.py` | the six intraday bots (the reel's 1-minute rules) and their one-month backtest |
 | `charts.py` | each trade's strategy chart, saved to `docs/charts.json` for `docs/charts.html` |
+| `switches.py` | the on/off switches (read from your GitHub issues) and the 2%-until-proven risk rule |
 | `strategies.py` | the RSI(5) pullback strategy: rules, the morning list, the close check and the since-inception test |
 | `floor.py` | the trading floor: the nine desks and what they say to each other |
 | `core.py` | clock, free data sources, judgement, paper-trading maths, storage, alerts |

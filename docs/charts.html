@@ -130,6 +130,7 @@ h1{font-size:26px;font-weight:600;letter-spacing:-.015em;margin:14px 0 2px}
 <h1>Strategy charts</h1>
 <p class="lede">Every trade on the chart of the strategy that made it: the lines it watched, the levels it needed, where it bought and sold.</p>
 <div class="filters" id="filters" role="group" aria-label="Show a strategy"></div>
+<p class="lede" id="vsLine" style="margin:-4px 0 12px"></p>
 <div class="summary" id="summary"></div>
 <div class="cards" id="cards"><p class="empty">Loading the charts.</p></div>
 <p class="foot">Paper money, real prices. Not financial advice.</p>
@@ -313,6 +314,12 @@ h1{font-size:26px;font-weight:600;letter-spacing:-.015em;margin:14px 0 2px}
     var sm = clear($("summary"));
     [[show.length - closed.length, "open now"], [closed.length, "closed"], [closed.length ? Math.round(wins / closed.length * 100) + "%" : "–", "winners"], [closed.length ? signed(total) : "–", "on closed trades", closed.length ? cls(total) : null]].forEach(function(k){
       var d = el("div"); d.appendChild(el("b", k[2] || null, k[0])); d.appendChild(el("span", null, k[1])); sm.appendChild(d); });
+    var ss = (STATE || {}).strategyStatus || {}, r = ss[SEL], vl = $("vsLine");
+    vl.textContent = "";
+    if (r && r.test && r.test.result != null && r.test.bench != null){
+      var u = r.test.unit === "a year" ? "% a year" : "%";
+      vl.textContent = (r.test.beats ? "Beats" : "Doesn't beat") + " buy-and-hold in its test: " + (r.test.result >= 0 ? "+" : "") + r.test.result + u + " vs the S&P 500's " + (r.test.bench >= 0 ? "+" : "") + r.test.bench + u + ". " + (r.why || "");
+    }
     var box = clear($("cards"));
     if (!show.length){ box.appendChild(el("p", "empty", "No trades to chart yet. A chart appears here the moment a strategy buys.")); return; }
     var made = show.map(card);

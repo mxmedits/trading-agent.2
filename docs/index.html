@@ -225,6 +225,35 @@ footer{font-size:12.5px;color:var(--muted);margin:22px 0 0}
 .more{margin-top:10px}
 @media (min-width:720px){.rows.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:36px}.rows.two .item:nth-child(2){border-top:0;padding-top:2px}}
 
+/* strategy switches */
+.sw-rows{display:flex;flex-direction:column;gap:12px;margin-top:6px}
+.sw-row{border:1px solid var(--ring);border-radius:12px;padding:12px 14px;background:var(--surface)}
+.sw-row.off{background:var(--raise)}
+.sw-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.sw-top b{font-size:15.5px;font-weight:600}
+.sw-top small{display:block;font-size:13px;color:var(--muted);font-weight:400;margin-top:2px}
+.tog{flex:none;width:52px;height:30px;border-radius:15px;border:0;background:var(--axis);position:relative;cursor:pointer;padding:0}
+.tog::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .2s}
+.tog[aria-checked="true"]{background:var(--ok)}
+.tog[aria-checked="true"]::after{left:25px}
+.tog.wait{opacity:.6}
+.tog:focus-visible{outline:2px solid var(--agent);outline-offset:2px}
+.vs{display:grid;grid-template-columns:minmax(80px,auto) minmax(0,1fr) auto;gap:6px 10px;align-items:center;font-size:13px;margin-top:10px}
+.vs .bar{height:8px;border-radius:4px;background:var(--track);position:relative;overflow:hidden}
+.vs .bar span{position:absolute;top:0;bottom:0;border-radius:4px}
+.vs b{font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+.verdict{font-size:13px;margin-top:8px;color:var(--ink2)}
+.verdict i{font-style:normal;font-weight:600;margin-right:4px}
+.verdict i.ok{color:var(--ok)} .verdict i.no{color:var(--crit)}
+.sw-live{font-size:13px;color:var(--muted);margin-top:6px}
+.subsw{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.subsw button{font-size:12.5px;font-weight:500;border:1px solid var(--ring);background:var(--surface);color:var(--ink2);border-radius:999px;padding:4px 10px 4px 8px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.subsw button i{width:8px;height:8px;border-radius:50%;background:var(--axis)}
+.subsw button[aria-pressed="true"] i{background:var(--ok)}
+.subsw button[aria-pressed="false"]{color:var(--muted)}
+.subsw button.wait{opacity:.6}
+.sw-note{font-size:12.5px;color:var(--muted);margin-top:10px}
+
 /* strategies */
 .strat-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-top:6px}
 .strat-rules{list-style:none;margin:0;padding:0;font-size:14px}
@@ -366,6 +395,13 @@ details.trade dd{margin:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhe
 
 <div class="grid">
 
+  <section class="panel c12" id="swPanel" aria-labelledby="hSw">
+    <h2 id="hSw">Strategies</h2>
+    <p class="sub">Switch any of them on or off · each must beat buy-and-hold in its test to trade the account</p>
+    <div class="sw-rows" id="swRows"><p class="empty">Loading.</p></div>
+    <p class="sw-note">A switch opens GitHub with the change filled in: tap Submit there. The agent applies it at its next check, within about 5 minutes.</p>
+  </section>
+
   <section class="panel c12" id="botsPanel" aria-labelledby="hBots">
     <div class="bots-head">
       <div>
@@ -505,7 +541,7 @@ details.trade dd{margin:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhe
       <li><b>Scans</b><span>US/TSX stocks, ETFs, coins, futures</span></li>
       <li><b>Buys</b><span>Score 70+, or 80+ against the market</span></li>
       <li><b>Tests</b><span>10,000 replays before every trade</span></li>
-      <li><b>Sizes</b><span>Whole shares, 5% risk a trade</span></li>
+      <li><b>Sizes</b><span>2% a trade until 50 live trades prove it, then 5%</span></li>
       <li><b>Limits</b><span>15% risk open, 4 new trades a day</span></li>
       <li><b>Exits</b><span>Stop 2 day-ranges out, target 2×</span></li>
       <li><b>Shorts</b><span>Weak US stocks; options on 80+</span></li>
@@ -516,9 +552,10 @@ details.trade dd{margin:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhe
       <li><b>Alerts</b><span>Phone alert on any big daily move</span></li>
       <li><b>Pauses</b><span>At −5% a day or −10% a week</span></li>
       <li><b>Stops</b><span>For good at −15% from the start</span></li>
-      <li><b>Bots</b><span>1-minute EMA/VWAP, every market, 1% a trade</span></li>
+      <li><b>Bots</b><span>1-minute EMA/VWAP on their own study money</span></li>
       <li><b>Brakes</b><span>Each bot done for the day at −2% or +3%</span></li>
       <li><b>Dips</b><span>RSI(5) pullback on every liquid stock, ETF and coin</span></li>
+      <li><b>Earns its place</b><span>Trades only if its test beats buy-and-hold</span></li>
     </ul>
   </section>
 
@@ -1187,6 +1224,94 @@ details.trade dd{margin:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhe
   });
   $("more").addEventListener("click", function(){ FL.shown += 30; drawFloor(); });
 
+  // ---------- strategy switches
+  var SW_PEND = "swPending";
+  function swPending(){ try { return JSON.parse(localStorage.getItem(SW_PEND) || "{}"); } catch (e) { return {}; } }
+  function swSetPending(o){ try { localStorage.setItem(SW_PEND, JSON.stringify(o)); } catch (e) {} }
+  var SW_NAMES = {daily: "Daily setups", rsi5: "RSI(5) pullback", bots: "Intraday bots",
+    "setup:breakout": "Breakout", "setup:pullback": "Pullback", "setup:news": "News", "setup:earnings": "Earnings",
+    "setup:breakdown": "Breakdown (short)", "setup:rally_short": "Failed rally (short)", "setup:news_short": "Bad news (short)", "setup:earnings_short": "Weak earnings (short)",
+    "bot:options": "Options", "bot:stocks": "Stocks", "bot:etfs": "ETFs", "bot:futures": "Futures", "bot:commodities": "Commodities", "bot:crypto": "Crypto"};
+  function swSlug(){ var parts = location.pathname.split("/"), host = location.hostname.match(/^([^.]+)\.github\.io$/); return host ? host[1] + "/" + parts[1] : "mxmedits/trading-agent.2"; }
+  function swFlip(key, now){
+    var want = !now, name = SW_NAMES[key] || key;
+    var url = "https://github.com/" + swSlug() + "/issues/new?title=" + encodeURIComponent("Turn " + (want ? "on" : "off") + " " + name) +
+      "&body=" + encodeURIComponent("switch: " + key + "=" + (want ? "on" : "off") + "\n\nSent from the agent's page. The agent applies this at its next check (about 5 minutes), replies and closes the issue.");
+    var pend = swPending(); pend[key] = {want: want, at: Date.now()}; swSetPending(pend);
+    window.open(url, "_blank", "noopener");
+    showSwitches(STATE);
+  }
+  function swState(st, key){
+    var cur = ((st.settings || {})[key]);
+    if (cur == null) cur = key !== "setup:pullback";
+    var p = swPending()[key];
+    if (p && (p.want === cur || Date.now() - p.at > 45 * 60000)){ var all = swPending(); delete all[key]; swSetPending(all); p = null; }
+    return {on: p ? p.want : cur, wait: !!p};
+  }
+  function vsRow(box, label, v, unit, color, mx){
+    box.appendChild(el("span", null, label));
+    var bar = el("div", "bar"), sp = el("span"); bar.appendChild(sp);
+    var w = Math.min(100, Math.abs(v) / (mx || 1) * 50); sp.style.background = color; sp.style.width = w + "%";
+    if (v >= 0) sp.style.left = "50%"; else sp.style.right = "50%";
+    box.appendChild(bar);
+    box.appendChild(el("b", v > 0 ? "up" : v < 0 ? "down" : null, (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(1) + "%" + (unit === "a year" ? "/yr" : "")));
+  }
+  function showSwitches(st){
+    var box = $("swRows"); if (!box) return;
+    var ss = st.strategyStatus || {};
+    clear(box);
+    [["rsi5", null], ["daily", "setup:"], ["bots", "bot:"]].forEach(function(spec){
+      var key = spec[0], r = ss[key]; if (!r) return;
+      var sw = swState(st, key);
+      var row = el("div", "sw-row" + (sw.on ? "" : " off"));
+      var top = el("div", "sw-top"), nm = el("div"); nm.appendChild(el("b", null, r.name));
+      nm.appendChild(el("small", null, sw.wait ? "Waiting for the agent to switch it " + (sw.on ? "on" : "off") : (r.why || (r.trading ? "On" : "Off"))));
+      top.appendChild(nm);
+      var t = el("button", "tog" + (sw.wait ? " wait" : "")); t.type = "button"; t.setAttribute("role", "switch"); t.setAttribute("aria-checked", sw.on);
+      t.setAttribute("aria-label", (sw.on ? "Turn off " : "Turn on ") + r.name); t.onclick = function(){ swFlip(key, sw.on); };
+      top.appendChild(t); row.appendChild(top);
+      var test = r.test;
+      if (test && test.result != null && test.bench != null){
+        var vs = el("div", "vs"), mx = Math.max(Math.abs(test.result), Math.abs(test.bench), 1);
+        vsRow(vs, key === "bots" ? "Bots" : "Strategy", test.result, test.unit, test.result >= 0 ? "var(--gain)" : "var(--loss)", mx);
+        vsRow(vs, "S&P 500", test.bench, test.unit, "var(--axis)", mx);
+        row.appendChild(vs);
+        var vd = el("div", "verdict"); vd.appendChild(el("i", test.beats ? "ok" : "no", test.beats ? "✓ Beats buy-and-hold" : "✕ Doesn't beat buy-and-hold"));
+        var my = function(d){ var x = new Date(String(d).slice(0, 10) + "T12:00:00Z"); return isNaN(x) ? String(d) : x.toLocaleDateString("en-US", {month: "short", year: "numeric", timeZone: "UTC"}); };
+        var extra = "in its test: " + test.what + ", " + my(test.from) + " to " + my(test.to);
+        if (test.maxDD != null) extra += " · worst drop −" + test.maxDD + "% vs −" + test.benchDD + "%";
+        vd.appendChild(document.createTextNode(extra)); row.appendChild(vd);
+        if (test.recent && test.recent.result != null) row.appendChild(el("div", "verdict", "Since " + String(test.recent.from).slice(0, 4) + ": " + (test.recent.result >= 0 ? "+" : "") + test.recent.result + "% a year vs the S&P's " + (test.recent.bench >= 0 ? "+" : "") + test.recent.bench + "%"));
+      } else {
+        row.appendChild(el("div", "verdict", "The comparison with buy-and-hold appears after its next test."));
+      }
+      var lv = r.live || {}, bits = [];
+      if (key === "bots"){
+        var sd = r.study || {};
+        if (sd.equity) bits.push("Study money " + money(sd.equity, 0) + " (" + pct((sd.equity / (sd.start || 10000) - 1) * 100) + " since " + day(sd.since) + ")");
+        bits.push((lv.n || 0) + " study trade" + (lv.n === 1 ? "" : "s") + (lv.n ? ", " + signed(lv.pnl || 0, 0) : ""));
+        if (r.before && r.before.n) bits.push("before " + day(r.before.until) + " on the account: " + r.before.n + " trades, " + signed(r.before.pnl, 0));
+      } else {
+        bits.push((lv.n || 0) + " closed live trade" + (lv.n === 1 ? "" : "s") + (lv.n ? ", " + Math.round(lv.wins / lv.n * 100) + "% won, " + signed(lv.pnl, 0) : ""));
+        if (lv.open) bits.push(lv.open + " open");
+        if (r.risk != null && r.trading) bits.push(r.risk + "% risk a trade");
+      }
+      row.appendChild(el("div", "sw-live", bits.join(" · ")));
+      if (spec[1]){
+        var subs = el("div", "subsw");
+        Object.keys(SW_NAMES).filter(function(k){ return k.indexOf(spec[1]) === 0; }).forEach(function(k){
+          var s2 = swState(st, k), b = el("button", s2.wait ? "wait" : null); b.type = "button"; b.setAttribute("aria-pressed", s2.on);
+          b.setAttribute("aria-label", (s2.on ? "Turn off " : "Turn on ") + SW_NAMES[k]);
+          b.appendChild(el("i")); b.appendChild(document.createTextNode(SW_NAMES[k])); b.onclick = function(){ swFlip(k, s2.on); };
+          subs.appendChild(b);
+        });
+        row.appendChild(subs);
+      }
+      box.appendChild(row);
+    });
+    if (!box.firstChild) box.appendChild(el("p", "empty", "Appears after the agent's next check."));
+  }
+
   // ---------- RSI(5) pullback strategy
   var STRAT_KINDS = {stock: "US stocks", etf: "US ETFs", tsx: "Canadian", crypto: "Crypto"};
   function stratCurve(box, pts){
@@ -1375,7 +1500,9 @@ details.trade dd{margin:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhe
     var tot = 0, nt = 0;
     keys.forEach(function(k){ var d = ib.bots[k].day || {}; if (d.day === today){ tot += +d.pnl || 0; nt += d.n || 0; } });
     var bt = clear($("botsTotal")); var b0 = el("b", cls(tot), signed(tot)); bt.appendChild(b0); bt.appendChild(document.createTextNode(nt + " trade" + (nt === 1 ? "" : "s") + " today"));
-    $("botsSub").textContent = "1-minute EMA and VWAP rules on every market · " + (ib.riskPct || 1) + "% risk a trade";
+    var sd = ib.study || {};
+    $("botsSub").textContent = ib.mode === "study" ? "Study money only, never the account · " + (sd.equityCad ? money(sd.equityCad, 0) + " (" + pct((sd.equityCad / (sd.start || 10000) - 1) * 100) + ")" : "CAD 10,000") + " · " + (ib.riskPct || 1) + "% a trade"
+      : "1-minute EMA and VWAP rules on every market · " + (ib.riskPct || 1) + "% risk a trade";
     if (!BOTS.sel || keys.indexOf(BOTS.sel) < 0){
       BOTS.sel = keys.filter(function(k){ return (ib.bots[k].open || []).length; })[0] || keys.filter(function(k){ return ib.bots[k].live; })[0] || keys[0];
     }
@@ -1466,6 +1593,7 @@ details.trade dd{margin:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhe
     showStats(f);
     BOTS.animate = firstPaint; showBots(st); BOTS.animate = false;
     showStrategy(st);
+    showSwitches(st);
     showMoney(st, f);
     showRisk(st, f);
     showReal(st.live);
