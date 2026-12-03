@@ -102,7 +102,10 @@ the risk at the stop (dollars and share of the account), its entry, the price no
 each with its % and dollar result, a bar placing them side by side, and the risk : reward (1:2 for RSI(5) and the daily setups, 1:3 or 1:4
 for the bots). The strategy charts draw the same levels live on each open trade.
 
-**Close trade:** tap it, then tap again to confirm. GitHub opens with `close: SYMBOL@entry time` filled in; tap Submit.
+**Close trade:** tap it, then tap again to confirm. With "one-tap" connected (Strategies panel: a fine-grained GitHub
+token with only Issues and Actions read/write on this repository, saved on that device only), the page opens the
+request itself and starts the agent, so it closes within about a minute. Without it, GitHub opens with
+`close: SYMBOL@entry time` filled in; tap Submit (sign in to GitHub first if asked). A title like "Close BJ" works too.
 At its next check (about 5 minutes) the agent sells at the market price, or queues it for the next open if that market
 is closed (crypto never closes), replies on the issue and posts the result to the alerts. Bot trades close at their next
 1-minute candle. Only the owner's requests count.

@@ -238,6 +238,8 @@ footer{font-size:12.5px;color:var(--muted);margin:22px 0 0}
 .lvbar u{position:absolute;top:-5px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--ink);border:2px solid var(--raise);text-decoration:none;transition:left .8s cubic-bezier(.2,.7,.2,1)}
 .acts{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:8px}
 .acts a{font-size:13px;text-decoration:none;color:var(--agent)}
+.closewrap{display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap}
+.closemsg{font-size:12.5px;color:var(--muted)}
 .closebtn{font-size:13px;font-weight:600;border:1px solid color-mix(in srgb,var(--loss) 50%,var(--ring));background:var(--surface);color:var(--loss);border-radius:999px;padding:5px 12px;cursor:pointer}
 .closebtn.arm{background:var(--loss);color:#fff;border-color:var(--loss)}
 .closebtn:disabled{opacity:.6;cursor:default;color:var(--muted);border-color:var(--ring)}
@@ -269,7 +271,16 @@ footer{font-size:12.5px;color:var(--muted);margin:22px 0 0}
 .subsw button[aria-pressed="true"] i{background:var(--ok)}
 .subsw button[aria-pressed="false"]{color:var(--muted)}
 .subsw button.wait{opacity:.6}
-.sw-note{font-size:12.5px;color:var(--muted);margin-top:10px}
+.sw-note{font-size:12.5px;color:var(--muted);margin-top:10px;min-height:1em}
+.connect{margin-top:12px;border-top:1px solid var(--grid);padding-top:12px;font-size:13px;color:var(--ink2)}
+.connect b{font-weight:600;color:var(--ink)}
+.connect ol{margin:6px 0 8px;padding-left:20px;color:var(--ink2)}
+.connect li{margin:2px 0}
+.connect .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.connect input{flex:1 1 220px;min-width:0;font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--ring);border-radius:8px;background:var(--surface);color:var(--ink)}
+.connect button{font:inherit;font-size:13.5px;font-weight:600;padding:8px 14px;border-radius:8px;border:1px solid var(--ring);background:var(--surface);color:var(--ink);cursor:pointer}
+.connect button.primary{background:var(--agent);border-color:var(--agent);color:#fff}
+.connect .ok{color:var(--ok);font-weight:600}
 
 /* strategies */
 .strat-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-top:6px}
@@ -416,7 +427,8 @@ details.trade dd{margin:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhe
     <h2 id="hSw">Strategies</h2>
     <p class="sub">Switch any of them on or off · each must beat buy-and-hold in its test to trade the account</p>
     <div class="sw-rows" id="swRows"><p class="empty">Loading.</p></div>
-    <p class="sw-note">A switch opens GitHub with the change filled in: tap Submit there. The agent applies it at its next check, within about 5 minutes.</p>
+    <p class="sw-note" id="swMsg" role="status"></p>
+    <div class="connect" id="ghConnect"></div>
   </section>
 
   <section class="panel c12" id="botsPanel" aria-labelledby="hBots">
@@ -581,6 +593,7 @@ details.trade dd{margin:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhe
 <footer id="foot">Paper money, real prices. Not financial advice.</footer>
 </div>
 
+<script src="actions.js"></script>
 <script>
 (function(){
   "use strict";
@@ -1253,20 +1266,26 @@ details.trade dd{margin:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhe
   function closeButton(id, label, stillOpen){
     var pend = clPending();
     if (pend[id] && (!stillOpen || Date.now() - pend[id] > 45 * 60000)){ delete pend[id]; clSet(pend); }
-    var b = el("button", "closebtn"); b.type = "button";
-    if (pend[id]){ b.textContent = "Closing at the next check"; b.disabled = true; return b; }
+    var wrap = el("span", "closewrap"), b = el("button", "closebtn"), msg = el("span", "closemsg"); b.type = "button";
+    wrap.appendChild(b); wrap.appendChild(msg);
+    if (pend[id]){ b.textContent = "Closing…"; b.disabled = true; msg.textContent = "Waiting for the agent's next check"; return wrap; }
     b.textContent = "Close trade"; b.setAttribute("aria-label", "Close " + label);
     var armed = false, timer;
     b.onclick = function(){
       if (!armed){ armed = true; b.classList.add("arm"); b.textContent = "Tap again to close " + label; timer = setTimeout(function(){ armed = false; b.classList.remove("arm"); b.textContent = "Close trade"; }, 5000); return; }
-      clearTimeout(timer);
-      var url = "https://github.com/" + swSlug() + "/issues/new?title=" + encodeURIComponent("Close " + label) +
-        "&body=" + encodeURIComponent("close: " + id + "\n\nSent from the agent's page. The agent closes it at its next check (about 5 minutes) at the market price, or at the next open if that market is closed, then replies here.");
-      var all = clPending(); all[id] = Date.now(); clSet(all);
-      window.open(url, "_blank", "noopener");
-      b.disabled = true; b.classList.remove("arm"); b.textContent = "Closing at the next check";
+      clearTimeout(timer); armed = false;
+      b.disabled = true; b.classList.remove("arm"); b.textContent = "Sending…";
+      AgentActions.send("Close " + label + " [" + id + "]", "close: " + id +
+        "\n\nSent from the agent's page. The agent closes it at its next check at the market price, or at the next open if that market is closed, then replies here.")
+        .then(function(r){
+          if (!r.ok){ b.disabled = false; b.textContent = "Close trade"; msg.textContent = r.message; return; }
+          var all = clPending(); all[id] = Date.now(); clSet(all);
+          b.textContent = "Closing…";
+          msg.textContent = r.via === "api" ? (r.fast ? "Sent. The agent closes it within about a minute" : "Sent. The agent closes it at its next check") + " (stocks wait for the open if their market is closed)."
+                                           : "GitHub opened with the close filled in: tap Submit there. Connect GitHub under Strategies to close in one tap.";
+        });
     };
-    return b;
+    return wrap;
   }
   function levelPnl(p, level){
     var e = +p.entryPrice, u = +p.units || 0, dir = p.side === "short" ? -1 : 1;
@@ -1314,6 +1333,39 @@ details.trade dd{margin:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhe
     return box;
   }
 
+  // ---------- connect GitHub on this device for one-tap closes and switches
+  function showConnect(){
+    var box = $("ghConnect"); if (!box) return;
+    clear(box);
+    if (AgentActions.token()){
+      var t = el("div"); t.appendChild(el("span", "ok", "✓ One-tap closes and switches are on for this device. "));
+      var off = el("button", null, "Disconnect"); off.type = "button"; off.onclick = function(){ AgentActions.save(""); showConnect(); };
+      t.appendChild(off); box.appendChild(t); return;
+    }
+    box.appendChild(el("b", null, "Close trades and flip switches in one tap"));
+    box.appendChild(el("div", null, "Without this, each tap opens GitHub and you tap Submit there. To skip that, give this page a GitHub key that can only open issues and start the agent:"));
+    var ol = el("ol");
+    var li1 = el("li"), a = el("a", null, "Open GitHub's new fine-grained token page"); a.href = "https://github.com/settings/personal-access-tokens/new"; a.target = "_blank"; a.rel = "noopener"; li1.appendChild(a); ol.appendChild(li1);
+    ol.appendChild(el("li", null, "Name it \"agent page\", expiry 90 days. Repository access: Only select repositories → " + AgentActions.slug().split("/")[1] + "."));
+    ol.appendChild(el("li", null, "Permissions: Issues → Read and write, Actions → Read and write. Nothing else."));
+    ol.appendChild(el("li", null, "Generate, copy it, paste it below. It stays on this device only and is sent only to GitHub."));
+    box.appendChild(ol);
+    var row = el("div", "row"), inp = el("input"); inp.type = "password"; inp.placeholder = "github_pat_…"; inp.autocomplete = "off"; inp.setAttribute("aria-label", "GitHub token");
+    var go = el("button", "primary", "Save"); go.type = "button";
+    var msg = el("div", "closemsg"); msg.setAttribute("role", "status");
+    go.onclick = function(){
+      var t = inp.value.trim(); if (!t){ msg.textContent = "Paste the token first."; return; }
+      go.disabled = true; msg.textContent = "Checking with GitHub…";
+      AgentActions.check(t).then(function(r){
+        go.disabled = false;
+        if (!r.ok){ msg.textContent = r.message; return; }
+        if (r.push){ msg.textContent = "This token can change the code too. Make one with only Issues and Actions, so nobody can change the agent if your phone is lost."; return; }
+        AgentActions.save(t); showConnect();
+      });
+    };
+    row.appendChild(inp); row.appendChild(go); box.appendChild(row); box.appendChild(msg);
+  }
+
   // ---------- strategy switches
   var SW_PEND = "swPending";
   function swPending(){ try { return JSON.parse(localStorage.getItem(SW_PEND) || "{}"); } catch (e) { return {}; } }
@@ -1325,11 +1377,15 @@ details.trade dd{margin:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhe
   function swSlug(){ var parts = location.pathname.split("/"), host = location.hostname.match(/^([^.]+)\.github\.io$/); return host ? host[1] + "/" + parts[1] : "mxmedits/trading-agent.2"; }
   function swFlip(key, now){
     var want = !now, name = SW_NAMES[key] || key;
-    var url = "https://github.com/" + swSlug() + "/issues/new?title=" + encodeURIComponent("Turn " + (want ? "on" : "off") + " " + name) +
-      "&body=" + encodeURIComponent("switch: " + key + "=" + (want ? "on" : "off") + "\n\nSent from the agent's page. The agent applies this at its next check (about 5 minutes), replies and closes the issue.");
     var pend = swPending(); pend[key] = {want: want, at: Date.now()}; swSetPending(pend);
-    window.open(url, "_blank", "noopener");
     showSwitches(STATE);
+    AgentActions.send("Turn " + (want ? "on" : "off") + " " + name + " [" + key + "]",
+      "switch: " + key + "=" + (want ? "on" : "off") + "\n\nSent from the agent's page. The agent applies this at its next check, replies and closes the issue.")
+      .then(function(r){
+        var note = $("swMsg");
+        if (!r.ok){ var all = swPending(); delete all[key]; swSetPending(all); showSwitches(STATE); if (note) note.textContent = r.message; return; }
+        if (note) note.textContent = r.via === "api" ? name + ": sent. The agent applies it " + (r.fast ? "within about a minute." : "at its next check.") : "GitHub opened with the change filled in: tap Submit there.";
+      });
   }
   function swState(st, key){
     var cur = ((st.settings || {})[key]);
@@ -1687,6 +1743,7 @@ details.trade dd{margin:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhe
     BOTS.animate = firstPaint; showBots(st); BOTS.animate = false;
     showStrategy(st);
     showSwitches(st);
+    showConnect();
     showMoney(st, f);
     showRisk(st, f);
     showReal(st.live);

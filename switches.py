@@ -46,6 +46,23 @@ def on(state, key):
 
 LINE = re.compile(r"^\s*switch:\s*([a-z0-9_:]+)\s*=\s*(on|off)\s*$", re.I | re.M)
 CLOSE = re.compile(r"^\s*close:\s*(\S+)\s*$", re.I | re.M)
+# The same requests written only in the title, for when an app drops the body: "Close BJ [BJ@2026-...]", "Turn off Options bot [bot:options]"
+T_CLOSE = re.compile(r"^\s*close\s+(.+?)\s*(?:\[(\S+)\])?\s*$", re.I)
+T_SWITCH = re.compile(r"^\s*turn\s+(on|off)\s+(.+?)\s*(?:\[([a-z0-9_:]+)\])?\s*$", re.I)
+ALIASES = {"options": "bot:options", "stocks": "bot:stocks", "etfs": "bot:etfs", "futures": "bot:futures",
+           "commodities": "bot:commodities", "crypto": "bot:crypto", "intraday bots": "bots", "bots": "bots",
+           "daily setups": "daily", "rsi(5) pullback": "rsi5", "rsi5": "rsi5", "breakout": "setup:breakout",
+           "pullback": "setup:pullback", "news": "setup:news", "earnings": "setup:earnings", "breakdown (short)": "setup:breakdown",
+           "failed rally (short)": "setup:rally_short", "bad news (short)": "setup:news_short", "weak earnings (short)": "setup:earnings_short"}
+
+
+def name_to_key(name):
+    n = name.strip().lower()
+    for k, v in NAMES.items():
+        if v.lower() == n:
+            return k
+    return ALIASES.get(n) or ALIASES.get(n.replace(" bot", "")) or ("setup:" + n.split(" (")[0].replace(" ", "_") if
+                                                                    "setup:" + n.split(" (")[0].replace(" ", "_") in DEFAULTS else None)
 
 
 def read_requests(state, repo, token, dry=False, on_close=None):
@@ -62,6 +79,7 @@ def read_requests(state, repo, token, dry=False, on_close=None):
         log("Switch requests not read: %s" % e)
         return []
     if s != 200:
+        log("Switch requests not read: GitHub answered %s" % s)
         return []
     seen = state.setdefault("switchSeen", [])
     done = []
@@ -70,6 +88,16 @@ def read_requests(state, repo, token, dry=False, on_close=None):
             continue
         found = LINE.findall(i.get("body") or "")
         closes = CLOSE.findall(i.get("body") or "")
+        title = i.get("title") or ""
+        if not found and not closes:
+            m = T_CLOSE.match(title)
+            if m:
+                closes = [m.group(2) or m.group(1)]
+            m = T_SWITCH.match(title)
+            if m:
+                key = (m.group(3) or name_to_key(m.group(2)) or "").lower()
+                if key:
+                    found = [(key, m.group(1))]
         if not found and not closes:
             continue
         seen.append(i["number"])

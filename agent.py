@@ -1568,9 +1568,12 @@ class Run:
         p = self.s["positions"].get(pid)
         if p and (not when or (p.get("entryTime") or p.get("entryDate")) == when):
             return "account", pid, p
+        for k, q in self.s["positions"].items():          # a bare symbol, any case
+            if not when and (k.lower() == pid.lower() or str(q.get("symbol", "")).lower() == pid.lower()):
+                return "account", k, q
         book = (self.s.get("intraday") or {}).get("book") or {}
         for bpid, bp in book.get("positions", {}).items():
-            if bp.get("id") == ident or bpid == ident:
+            if bp.get("id") == ident or bpid == ident or intraday.describe(bp).lower() == ident.lower():
                 return "bot", bpid, bp
         return None, None, None
 
@@ -1598,7 +1601,7 @@ class Run:
         self.recompute()
         t = next((t for t in reversed(self.s["trades"]) if t.get("symbol") == p["symbol"] and t.get("side") in ("SELL", "COVER")), {})
         pnl = t.get("pnlCad", self.f["equityCad"] - before)
-        return "Closed %s at %s, %s%s" % (p["symbol"], self.px(px), "+" if pnl >= 0 else "-", money(abs(pnl)))
+        return "Closed %s at %s, %s%s" % (p["symbol"], self.px(t.get("price") or px), "+" if pnl >= 0 else "-", money(abs(pnl)))
 
     @addon(None)
     def run_close_queue(self):
