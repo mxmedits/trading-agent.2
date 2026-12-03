@@ -113,6 +113,8 @@ h1{font-size:26px;font-weight:600;letter-spacing:-.015em;margin:14px 0 2px}
 .why li.wide b{grid-column:2;text-align:left;font-weight:400;color:var(--ink2)}
 .empty{font-size:14px;color:var(--muted);margin:24px 0}
 .acts{display:flex;justify-content:flex-end;margin-top:10px}
+.closewrap{display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.closemsg{font-size:12.5px;color:var(--muted)}
 .closebtn{font-size:13px;font-weight:600;border:1px solid color-mix(in srgb,var(--loss) 50%,var(--ring));background:var(--surface);color:var(--loss);border-radius:999px;padding:6px 14px;cursor:pointer}
 .closebtn.arm{background:var(--loss);color:#fff;border-color:var(--loss)}
 .closebtn:disabled{opacity:.6;cursor:default;color:var(--muted);border-color:var(--ring)}
@@ -139,6 +141,7 @@ h1{font-size:26px;font-weight:600;letter-spacing:-.015em;margin:14px 0 2px}
 <div class="cards" id="cards"><p class="empty">Loading the charts.</p></div>
 <p class="foot">Paper money, real prices. Not financial advice.</p>
 </div>
+<script src="actions.js"></script>
 <script>
 (function(){
   "use strict";
@@ -349,49 +352,25 @@ h1{font-size:26px;font-weight:600;letter-spacing:-.015em;margin:14px 0 2px}
   function closeButton(id, label){
     var pend = clPending();
     if (pend[id] && Date.now() - pend[id] > 45 * 60000){ delete pend[id]; clSet(pend); }
-    var b = el("button", "closebtn"); b.type = "button";
-    if (pend[id]){ b.textContent = "Closing at the next check"; b.disabled = true; return b; }
+    var wrap = el("span", "closewrap"), b = el("button", "closebtn"), msg = el("span", "closemsg"); b.type = "button";
+    wrap.appendChild(msg); wrap.appendChild(b);
+    if (pend[id]){ b.textContent = "Closing…"; b.disabled = true; msg.textContent = "Waiting for the agent's next check"; return wrap; }
     b.textContent = "Close trade"; b.setAttribute("aria-label", "Close " + label);
     var armed = false, timer;
     b.onclick = function(){
       if (!armed){ armed = true; b.classList.add("arm"); b.textContent = "Tap again to close " + label; timer = setTimeout(function(){ armed = false; b.classList.remove("arm"); b.textContent = "Close trade"; }, 5000); return; }
-      clearTimeout(timer);
-      var url = "https://github.com/" + slug() + "/issues/new?title=" + encodeURIComponent("Close " + label) +
-        "&body=" + encodeURIComponent("close: " + id + "\n\nSent from the agent's page. The agent closes it at its next check (about 5 minutes) at the market price, or at the next open if that market is closed, then replies here.");
-      var all = clPending(); all[id] = Date.now(); clSet(all);
-      window.open(url, "_blank", "noopener");
-      b.disabled = true; b.classList.remove("arm"); b.textContent = "Closing at the next check";
+      clearTimeout(timer); armed = false;
+      b.disabled = true; b.classList.remove("arm"); b.textContent = "Sending…";
+      AgentActions.send("Close " + label + " [" + id + "]", "close: " + id +
+        "\n\nSent from the agent's page. The agent closes it at its next check at the market price, or at the next open if that market is closed, then replies here.")
+        .then(function(r){
+          if (!r.ok){ b.disabled = false; b.textContent = "Close trade"; msg.textContent = r.message; return; }
+          var all = clPending(); all[id] = Date.now(); clSet(all);
+          b.textContent = "Closing…";
+          msg.textContent = r.via === "api" ? (r.fast ? "Sent: closing within about a minute" : "Sent: closing at the next check") : "GitHub opened: tap Submit there";
+        });
     };
-    return b;
-  }
-
-  function render(){
-    var list = CHARTS ? Object.keys(CHARTS.charts || {}).map(function(k){ return CHARTS.charts[k]; }) : [];
-    var counts = {all: list.length}; list.forEach(function(c){ counts[c.strategy] = (counts[c.strategy] || 0) + 1; });
-    var fb = clear($("filters"));
-    GROUPS.forEach(function(g){ if (g[0] !== "all" && !counts[g[0]]) return;
-      var b = el("button"); b.type = "button"; b.setAttribute("aria-pressed", SEL === g[0]); b.appendChild(document.createTextNode(g[1])); b.appendChild(el("small", null, counts[g[0]] || 0));
-      b.onclick = function(){ SEL = g[0]; render(); }; fb.appendChild(b); });
-    var show = list.filter(function(c){ return SEL === "all" || c.strategy === SEL; });
-    show.sort(function(a, b){ var ao = a.status !== "closed", bo = b.status !== "closed"; if (ao !== bo) return ao ? -1 : 1;
-      var ka = String(ao ? a.opened : a.closedAt), kb = String(bo ? b.opened : b.closedAt); return ka < kb ? 1 : ka > kb ? -1 : 0; });
-    var closed = show.filter(function(c){ return c.status === "closed"; }), wins = closed.filter(function(c){ return (+c.pnlCad || 0) > 0; }).length;
-    var total = closed.reduce(function(s, c){ return s + (+c.pnlCad || 0); }, 0);
-    var sm = clear($("summary"));
-    [[show.length - closed.length, "open now"], [closed.length, "closed"], [closed.length ? Math.round(wins / closed.length * 100) + "%" : "–", "winners"], [closed.length ? signed(total) : "–", "on closed trades", closed.length ? cls(total) : null]].forEach(function(k){
-      var d = el("div"); d.appendChild(el("b", k[2] || null, k[0])); d.appendChild(el("span", null, k[1])); sm.appendChild(d); });
-    var ss = (STATE || {}).strategyStatus || {}, r = ss[SEL], vl = $("vsLine");
-    vl.textContent = "";
-    if (r && r.test && r.test.result != null && r.test.bench != null){
-      var u = r.test.unit === "a year" ? "% a year" : "%";
-      vl.textContent = (r.test.beats ? "Beats" : "Doesn't beat") + " buy-and-hold in its test: " + (r.test.result >= 0 ? "+" : "") + r.test.result + u + " vs the S&P 500's " + (r.test.bench >= 0 ? "+" : "") + r.test.bench + u + ". " + (r.why || "");
-    }
-    var box = clear($("cards"));
-    if (!show.length){ box.appendChild(el("p", "empty", "No trades to chart yet. A chart appears here the moment a strategy buys.")); return; }
-    var made = show.map(card);
-    made.forEach(function(m){ box.appendChild(m.node); });
-    made.forEach(function(m){ drawChart(m.box, m.ch); });
-    if (location.hash){ var t = document.getElementById(location.hash.slice(1)); if (t && !render.scrolled){ render.scrolled = true; t.scrollIntoView({block: "start"}); } }
+    return wrap;
   }
 
   var parts = location.pathname.split("/"), host = location.hostname.match(/^([^.]+)\.github\.io$/);
