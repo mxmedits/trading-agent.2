@@ -1,49 +1,94 @@
-/* Sending a request to the agent from the page: close a trade, flip a switch.
-   With a GitHub token saved on this device, the request is sent in one tap (a GitHub issue, then a run of the
-   agent so it acts within about a minute). Without one, GitHub's new-issue form opens filled in: tap Submit. */
+/* Commands from this page to the agent, in one tap and without GitHub: close a trade, flip a switch.
+
+   The first time you use it, this phone makes its own signing key (WebCrypto, P-256). The private half can't be
+   copied out of the browser. Each command is signed and posted to the agent's ntfy.sh topic (a free relay); the
+   agent acts on it at its next check, but only if a phone it trusts signed it. The first phone pairs by itself. */
 (function(){
   "use strict";
-  var KEY = "agentGithubToken";
-  function slug(){
-    var parts = location.pathname.split("/"), host = location.hostname.match(/^([^.]+)\.github\.io$/);
-    return host ? host[1] + "/" + parts[1] : "mxmedits/trading-agent.2";
+  var DB = "agent-commands", STORE = "keys", PAIR_SENT = "agentPairSent";
+
+  function idb(){
+    return new Promise(function(res, rej){
+      var r = indexedDB.open(DB, 1);
+      r.onupgradeneeded = function(){ r.result.createObjectStore(STORE); };
+      r.onsuccess = function(){ res(r.result); };
+      r.onerror = function(){ rej(r.error); };
+    });
   }
-  function token(){ try { return localStorage.getItem(KEY) || ""; } catch (e) { return ""; } }
-  function save(t){ try { if (t) localStorage.setItem(KEY, t); else localStorage.removeItem(KEY); } catch (e) {} }
-  function link(title, body){
-    return "https://github.com/" + slug() + "/issues/new?title=" + encodeURIComponent(title) + "&body=" + encodeURIComponent(body);
+  function dbGet(k){ return idb().then(function(db){ return new Promise(function(res, rej){ var q = db.transaction(STORE).objectStore(STORE).get(k); q.onsuccess = function(){ res(q.result); }; q.onerror = function(){ rej(q.error); }; }); }); }
+  function dbPut(k, v){ return idb().then(function(db){ return new Promise(function(res, rej){ var t = db.transaction(STORE, "readwrite"); t.objectStore(STORE).put(v, k); t.oncomplete = function(){ res(v); }; t.onerror = function(){ rej(t.error); }; }); }); }
+  function b64(buf){ var s = "", a = new Uint8Array(buf); for (var i = 0; i < a.length; i++) s += String.fromCharCode(a[i]); return btoa(s); }
+  function rand(n){ var a = new Uint8Array(n); crypto.getRandomValues(a); return Array.prototype.map.call(a, function(x){ return ("0" + x.toString(16)).slice(-2); }).join(""); }
+  function deviceName(){
+    var u = navigator.userAgent;
+    var dev = /iPhone/.test(u) ? "iPhone" : /iPad/.test(u) ? "iPad" : /Android/.test(u) ? "Android phone" : /Mac/.test(u) ? "Mac" : /Windows/.test(u) ? "Windows PC" : /Linux/.test(u) ? "computer" : "device";
+    var br = /CriOS|Chrome/.test(u) && !/Edg/.test(u) ? "Chrome" : /FxiOS|Firefox/.test(u) ? "Firefox" : /Edg/.test(u) ? "Edge" : /Safari/.test(u) ? "Safari" : "browser";
+    return dev + " (" + br + ")";
   }
-  function openLink(url){
-    var a = document.createElement("a"); a.href = url; a.target = "_blank"; a.rel = "noopener";
-    document.body.appendChild(a); a.click(); a.remove();
+  var devP = null;
+  function device(){
+    if (devP) return devP;
+    devP = dbGet("device").then(function(d){
+      if (d && d.keys) return d;
+      return crypto.subtle.generateKey({name: "ECDSA", namedCurve: "P-256"}, false, ["sign", "verify"]).then(function(kp){
+        return crypto.subtle.exportKey("spki", kp.publicKey).then(function(spki){
+          return dbPut("device", {id: rand(12), keys: kp, pub: b64(spki), name: deviceName()});
+        });
+      });
+    });
+    devP.catch(function(){ devP = null; });
+    return devP;
   }
-  function headers(t){
-    return {"Authorization": "Bearer " + t, "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "Content-Type": "application/json"};
+  function canon(m){ return ["v", "kind", "target", "val", "ts", "nonce", "dev"].map(function(k){ return m[k] == null ? "" : String(m[k]); }).join("|"); }
+  function signed(d, kind, target, val){
+    var m = {v: 1, kind: kind, target: target || "", val: val == null ? "" : String(val), ts: Date.now(), nonce: rand(12), dev: d.id};
+    return crypto.subtle.sign({name: "ECDSA", hash: "SHA-256"}, d.keys.privateKey, new TextEncoder().encode(canon(m)))
+      .then(function(sig){ m.sig = b64(sig); return m; });
   }
-  function why(status){
-    if (status === 401) return "GitHub didn't accept the saved token (expired or mistyped). Connect again.";
-    if (status === 403 || status === 404) return "The saved token can't open issues on this repository. Give it Issues: Read and write for trading-agent.2.";
-    return "GitHub answered " + status + ". Try again in a minute.";
+  function post(c, m){
+    return fetch((c.relay || "https://ntfy.sh") + "/" + c.topic, {method: "POST", body: JSON.stringify(m)})
+      .then(function(r){ return r.ok; }, function(){ return false; });
   }
-  // Returns a promise of {ok, via: "api" | "link", fast, message}
-  function send(title, body){
-    var t = token();
-    if (!t){ openLink(link(title, body)); return Promise.resolve({ok: true, via: "link"}); }
-    var api = "https://api.github.com/repos/" + slug();
-    return fetch(api + "/issues", {method: "POST", headers: headers(t), body: JSON.stringify({title: title, body: body})})
-      .then(function(r){
-        if (r.status !== 201) return {ok: false, via: "api", message: why(r.status)};
-        return fetch(api + "/actions/workflows/agent.yml/dispatches", {method: "POST", headers: headers(t),
-                     body: JSON.stringify({ref: "main", inputs: {command: "run"}})})
-          .then(function(d){ return {ok: true, via: "api", fast: d.status === 204}; })
-          .catch(function(){ return {ok: true, via: "api", fast: false}; });
-      })
-      .catch(function(){ return {ok: false, via: "api", message: "Couldn't reach GitHub. Check the connection and try again."}; });
+  function status(state){
+    var c = (state || {}).commands || {};
+    return device().then(function(d){
+      var paired = (c.devices || []).some(function(x){ return x.id === d.id; });
+      var waiting = (c.pending || []).some(function(x){ return x.id === d.id; });
+      return {device: d, paired: paired, waiting: waiting, others: c.devices || [], pending: c.pending || []};
+    });
   }
-  function check(t){
-    return fetch("https://api.github.com/repos/" + slug(), {headers: headers(t)})
-      .then(function(r){ return r.status === 200 ? r.json().then(function(j){ return {ok: true, push: !!(j.permissions || {}).push}; }) : {ok: false, message: why(r.status)}; })
-      .catch(function(){ return {ok: false, message: "Couldn't reach GitHub."}; });
+  function pairSentAt(){ try { return +localStorage.getItem(PAIR_SENT) || 0; } catch (e) { return 0; } }
+  var OFFLINE = "Couldn't reach the agent's relay (ntfy.sh). Check the connection and try again.";
+  // send(state, "close", "QNT@2026-...", "") -> {ok, nonce, first, message}
+  //   kind: close (target = trade id), switch (target = switch key, val on|off), approve / forget (target = device id), pair
+  function send(state, kind, target, val){
+    var c = (state || {}).commands || {};
+    if (!c.topic) return Promise.resolve({ok: false, message: "The agent turns this on at its next check, in a few minutes. Try again then."});
+    if (!(window.crypto && crypto.subtle && window.indexedDB)) return Promise.resolve({ok: false, message: "This browser can't sign commands. Open the page in Safari or Chrome."});
+    return status(state).then(function(st){
+      var d = st.device, nobody = !st.others.length, chain = Promise.resolve(true);
+      if (!st.paired && !st.waiting && Date.now() - pairSentAt() > 30 * 60000){
+        chain = signed(d, "pair", "", d.name).then(function(pm){ pm.pub = d.pub; return post(c, pm); })
+          .then(function(ok){ if (ok){ try { localStorage.setItem(PAIR_SENT, String(Date.now())); } catch (e) {} } return ok; });
+      }
+      return chain.then(function(ok){
+        if (!ok) return {ok: false, message: OFFLINE};
+        if (kind === "pair") return {ok: true, first: nobody};
+        if (!st.paired && !nobody){
+          var names = st.others.map(function(x){ return x.name; }).join(" or ");
+          return {ok: false, approve: true, message: "This device needs approving first. On your " + names + ", open this page and tap Approve under Strategies, then tap here again."};
+        }
+        return signed(d, kind, target, val).then(function(m){ return post(c, m).then(function(ok2){
+          return ok2 ? {ok: true, nonce: m.nonce, first: !st.paired} : {ok: false, message: OFFLINE};
+        }); });
+      });
+    }).catch(function(e){ return {ok: false, message: "Couldn't sign the command on this device (" + (e && e.message || e) + ")."}; });
   }
-  window.AgentActions = {send: send, token: token, save: save, link: link, slug: slug, check: check};
+  // what the agent said about a command, once it has acted
+  function result(state, nonce){
+    var done = ((state || {}).commands || {}).done || [];
+    for (var i = done.length - 1; i >= 0; i--) if (done[i].nonce === nonce) return done[i].text;
+    return null;
+  }
+  window.AgentActions = {send: send, status: status, result: result, deviceName: deviceName, pairSentAt: pairSentAt};
 })();

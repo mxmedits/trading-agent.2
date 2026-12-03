@@ -36,6 +36,7 @@ import intraday
 import strategies
 import charts
 import switches
+import commands
 
 
 def kind_group(kind):
@@ -1540,12 +1541,21 @@ class Run:
         switches.settings(self.s)
         if self.replay_now or self.dry:
             return
-        for line in switches.read_requests(self.s, os.environ.get("AGENT_GITHUB_REPO"), os.environ.get("AGENT_GITHUB_TOKEN"),
-                                           on_close=self.close_request):
+        commands.book(self.s)
+        lines = commands.handle(self.s, self.now, self.close_request, self.switch_request)
+        lines += switches.read_requests(self.s, os.environ.get("AGENT_GITHUB_REPO"), os.environ.get("AGENT_GITHUB_TOKEN"),
+                                        on_close=self.close_request)
+        for line in lines:
             self.events.append("You asked: " + line)
             self.floor.say("pm", "You asked. " + line, kind="meeting")
             self.scanned = True
         self.run_close_queue()
+
+    def switch_request(self, key, on):
+        if key not in switches.DEFAULTS:
+            return "%s isn't a switch I know" % key
+        switches.settings(self.s)[key] = bool(on)
+        return "%s is now %s" % (switches.NAMES[key], "on" if on else "off")
 
     # ---------------------------------------------------------- closing a trade when you ask (from the page)
     def market_open_for(self, kind, tsx=False):

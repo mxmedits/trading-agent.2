@@ -82,9 +82,8 @@ Change the controls in `config.json` under `"intraday"`, e.g. `{"controls": {"ri
 ## Strategy switches, the buy-and-hold test and risk
 
 On the main page, under **Strategies**, every strategy has an on/off switch, and the agent's own daily setups and each
-intraday bot have their own. A switch opens GitHub's "new issue" form already filled in (for example
-`switch: rsi5=off`); tap Submit. At its next check the agent applies switch requests written by the repository's owner,
-replies "Done" and closes the issue. Requests from anyone else are ignored, and no key is stored in the page.
+intraday bot have their own. Tap one and it acts in a minute or two, with nothing opening GitHub (see "Your devices"
+below).
 
 Every strategy also has to earn its place:
 - **The test:** it trades the account only if its backtest, after costs, beat simply holding the S&P 500 (SPY) over the
@@ -102,13 +101,21 @@ the risk at the stop (dollars and share of the account), its entry, the price no
 each with its % and dollar result, a bar placing them side by side, and the risk : reward (1:2 for RSI(5) and the daily setups, 1:3 or 1:4
 for the bots). The strategy charts draw the same levels live on each open trade.
 
-**Close trade:** tap it, then tap again to confirm. With "one-tap" connected (Strategies panel: a fine-grained GitHub
-token with only Issues and Actions read/write on this repository, saved on that device only), the page opens the
-request itself and starts the agent, so it closes within about a minute. Without it, GitHub opens with
-`close: SYMBOL@entry time` filled in; tap Submit (sign in to GitHub first if asked). A title like "Close BJ" works too.
-At its next check (about 5 minutes) the agent sells at the market price, or queues it for the next open if that market
-is closed (crypto never closes), replies on the issue and posts the result to the alerts. Bot trades close at their next
-1-minute candle. Only the owner's requests count.
+**Close trade:** tap it, then tap again to confirm. Within a minute or two the agent sells at the market price, or
+queues it for the next open if that market is closed (crypto never closes), and the page shows what it did. Bot trades
+close at their next 1-minute candle.
+
+### Your devices (how a tap reaches the agent without GitHub)
+
+The first time you close a trade or flip a switch, your browser makes its own signing key (WebCrypto, P-256). The
+private half can't be copied out of the browser. Each tap is signed and posted to the agent's topic on ntfy.sh, a free
+relay. While it waits for its next check, the agent's runner looks at that topic every 15 seconds and starts a check as
+soon as a command arrives; the check acts only on commands signed by a device it trusts, at most 6 hours old, each once.
+- The first device to pair is trusted by itself, and the agent says so in the alerts and under Strategies → devices.
+- Any later device asks to pair and waits until you tap **Approve** on a paired one. **Remove** takes a device off.
+- If a device you don't recognise is ever paired, open an issue titled `Reset phones` on this repository: the agent
+  forgets every device and the next one to tap pairs itself. Issues with `close: SYMBOL` or `switch: rsi5=off` also
+  still work as a backup. Only the owner's issues count.
 
 ## Strategy charts
 
@@ -222,7 +229,8 @@ To stop it: **Actions → agent → ⋯ → Disable workflow**.
 | `backtest.py` | the two-year backtest of the agent's own daily rules |
 | `intraday.py` | the six intraday bots (the reel's 1-minute rules) and their one-month backtest |
 | `charts.py` | each trade's strategy chart, saved to `docs/charts.json` for `docs/charts.html` |
-| `switches.py` | the on/off switches (read from your GitHub issues) and the 2%-until-proven risk rule |
+| `switches.py` | the on/off switches, the backup GitHub-issue requests and the 2%-until-proven risk rule |
+| `commands.py` | closes and switches from your page: signed on your device, relayed through ntfy.sh, checked by the agent |
 | `strategies.py` | the RSI(5) pullback strategy: rules, the morning list, the close check and the since-inception test |
 | `floor.py` | the trading floor: the nine desks and what they say to each other |
 | `core.py` | clock, free data sources, judgement, paper-trading maths, storage, alerts |

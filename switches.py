@@ -1,9 +1,10 @@
 """Strategy switches you flip from the page, and the rules every strategy has to pass to trade the account.
 
-Switching from the page: each switch opens a GitHub "new issue" form already filled in (title "Turn off RSI(5) pullback",
-body "switch: rsi5=off"). You tap Submit. At its next check the agent reads open issues, applies the ones written by the
-repository's owner (GitHub marks them OWNER), replies "Done" and closes them. Issues from anyone else are ignored.
-No password or key is ever stored in the page.
+Switching from the page: a tap signs the change on your device and sends it straight to the agent (commands.py), with
+no GitHub step. The older way still works as a backup: an issue written by the repository's owner with
+"switch: rsi5=off" or "close: QNT" in it (or a title like "Turn off RSI(5) pullback", "Close QNT"), and
+"Reset phones" to forget every paired device. The agent applies it, replies "Done" and closes the issue.
+Issues from anyone else are ignored. No password or key is ever stored in the page.
 
 Every strategy also has to earn its place:
   - its backtest, after costs, must beat simply holding the S&P 500 over the same years, or it doesn't trade the account;
@@ -49,6 +50,7 @@ CLOSE = re.compile(r"^\s*close:\s*(\S+)\s*$", re.I | re.M)
 # The same requests written only in the title, for when an app drops the body: "Close BJ [BJ@2026-...]", "Turn off Options bot [bot:options]"
 T_CLOSE = re.compile(r"^\s*close\s+(.+?)\s*(?:\[(\S+)\])?\s*$", re.I)
 T_SWITCH = re.compile(r"^\s*turn\s+(on|off)\s+(.+?)\s*(?:\[([a-z0-9_:]+)\])?\s*$", re.I)
+RESET = re.compile(r"^\s*reset\s+(phones|devices)\s*$", re.I)
 ALIASES = {"options": "bot:options", "stocks": "bot:stocks", "etfs": "bot:etfs", "futures": "bot:futures",
            "commodities": "bot:commodities", "crypto": "bot:crypto", "intraday bots": "bots", "bots": "bots",
            "daily setups": "daily", "rsi(5) pullback": "rsi5", "rsi5": "rsi5", "breakout": "setup:breakout",
@@ -89,7 +91,8 @@ def read_requests(state, repo, token, dry=False, on_close=None):
         found = LINE.findall(i.get("body") or "")
         closes = CLOSE.findall(i.get("body") or "")
         title = i.get("title") or ""
-        if not found and not closes:
+        reset = bool(RESET.match(title))
+        if not found and not closes and not reset:
             m = T_CLOSE.match(title)
             if m:
                 closes = [m.group(2) or m.group(1)]
@@ -98,7 +101,7 @@ def read_requests(state, repo, token, dry=False, on_close=None):
                 key = (m.group(3) or name_to_key(m.group(2)) or "").lower()
                 if key:
                     found = [(key, m.group(1))]
-        if not found and not closes:
+        if not found and not closes and not reset:
             continue
         seen.append(i["number"])
         if i.get("author_association") != "OWNER":
@@ -115,6 +118,10 @@ def read_requests(state, repo, token, dry=False, on_close=None):
             applied.append("%s is now %s" % (NAMES[key], "on" if cur[key] else "off"))
         for ident in closes:
             applied.append(on_close(ident) if on_close else "%s: closing isn't available here" % ident)
+        if reset:
+            c = state.setdefault("commands", {})
+            c["devices"], c["pending"] = [], []
+            applied.append("Forgot every paired device. The next device that closes a trade or flips a switch pairs itself")
         if found:
             msg = "Done: " + "; ".join(applied) + ". It applies from this check on." if applied else "Nothing to change."
         else:

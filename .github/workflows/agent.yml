@@ -1,7 +1,8 @@
 name: agent
 
 # Runs the trading agent on GitHub's free computers.
-# Each run queues the next one: every 5 minutes while US markets can be open, every 30 minutes otherwise.
+# Each run queues the next one: every 5 minutes while US markets can be open, every 10 minutes otherwise,
+# and straight away when your page sends a close or a switch.
 # GitHub's own schedule below is a second way to start it, and it restarts the chain if it ever breaks.
 # Only one "next" wait is kept at a time, so there is never more than one chain. Times are UTC.
 on:
@@ -40,6 +41,8 @@ jobs:
           cache-dependency-path: requirements.txt
       - name: Install the news model's libraries
         run: pip install -q -r requirements.txt || echo "News model libraries unavailable; the agent will use word rules."
+      - name: Install the signature checker for commands from your page
+        run: pip install -q "cryptography==43.0.3" || echo "cryptography unavailable; commands from the page wait."
       - name: Keep the downloaded news model between runs
         uses: actions/cache@v4
         with:
@@ -68,17 +71,52 @@ jobs:
       group: agent-next
       cancel-in-progress: true
     steps:
-      - name: Wait for the next check time, then queue the next run
+      - name: Wait for the next check time (or a command from your page), then queue the next run
         run: |
           python3 - <<'PY'
-          import datetime, time
+          import datetime, json, os, subprocess, time, urllib.request
           now = datetime.datetime.utcnow()
           market = now.weekday() < 5 and 13 <= now.hour <= 21   # US market hours, both clock settings
-          step = 5 if market else 30
+          step = 5 if market else 10
           wait = ((now.minute // step + 1) * step - now.minute) * 60 - now.second + 60
           wait = max(60, min(wait, 31 * 60))
-          print("Next run in %d seconds" % wait, flush=True)
-          time.sleep(wait)
+          print("Next run in %d seconds, sooner if your page sends a command" % wait, flush=True)
+          end = time.time() + wait
+          # The page's commands go to a relay topic named in state.json. While waiting, look at it every 15 seconds:
+          # a command from a paired device (or a new device asking to pair) starts the next run straight away.
+          topic, devs, since = None, set(), None
+          try:
+              raw = subprocess.run(["gh", "api", "-H", "Accept: application/vnd.github.raw",
+                                    "repos/%s/contents/docs/state.json" % os.environ["GH_REPO"]],
+                                   capture_output=True, timeout=90, check=True).stdout
+              c = json.loads(raw).get("commands") or {}
+              topic, devs, since = c.get("topic"), {d.get("id") for d in c.get("devices") or []}, c.get("since")
+          except Exception as e:
+              print("Commands from the page not watched this time: %s" % e, flush=True)
+          since = since or str(int(time.time()) - 900)
+          while time.time() < end:
+              time.sleep(max(0, min(15, end - time.time())))
+              if not topic:
+                  continue
+              woke = False
+              try:
+                  with urllib.request.urlopen("https://ntfy.sh/%s/json?poll=1&since=%s" % (topic, since), timeout=20) as r:
+                      for line in r.read().decode("utf-8", "replace").splitlines():
+                          e = json.loads(line)
+                          if e.get("event") != "message":
+                              continue
+                          since = e.get("id") or since
+                          try:
+                              m = json.loads(e.get("message") or "")
+                          except ValueError:
+                              continue
+                          if isinstance(m, dict) and (m.get("kind") == "pair" or m.get("dev") in devs):
+                              woke = True
+              except Exception as e:
+                  print("Relay not read: %s" % e, flush=True)
+              if woke:
+                  print("A command from your page arrived: running now", flush=True)
+                  break
           PY
           gh workflow run agent.yml --ref main -f command=run
         env:
