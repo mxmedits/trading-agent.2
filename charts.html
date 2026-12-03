@@ -373,6 +373,35 @@ h1{font-size:26px;font-weight:600;letter-spacing:-.015em;margin:14px 0 2px}
     return wrap;
   }
 
+  function render(){
+    var list = CHARTS ? Object.keys(CHARTS.charts || {}).map(function(k){ return CHARTS.charts[k]; }) : [];
+    var counts = {all: list.length}; list.forEach(function(c){ counts[c.strategy] = (counts[c.strategy] || 0) + 1; });
+    var fb = clear($("filters"));
+    GROUPS.forEach(function(g){ if (g[0] !== "all" && !counts[g[0]]) return;
+      var b = el("button"); b.type = "button"; b.setAttribute("aria-pressed", SEL === g[0]); b.appendChild(document.createTextNode(g[1])); b.appendChild(el("small", null, counts[g[0]] || 0));
+      b.onclick = function(){ SEL = g[0]; render(); }; fb.appendChild(b); });
+    var show = list.filter(function(c){ return SEL === "all" || c.strategy === SEL; });
+    show.sort(function(a, b){ var ao = a.status !== "closed", bo = b.status !== "closed"; if (ao !== bo) return ao ? -1 : 1;
+      var ka = String(ao ? a.opened : a.closedAt), kb = String(bo ? b.opened : b.closedAt); return ka < kb ? 1 : ka > kb ? -1 : 0; });
+    var closed = show.filter(function(c){ return c.status === "closed"; }), wins = closed.filter(function(c){ return (+c.pnlCad || 0) > 0; }).length;
+    var total = closed.reduce(function(s, c){ return s + (+c.pnlCad || 0); }, 0);
+    var sm = clear($("summary"));
+    [[show.length - closed.length, "open now"], [closed.length, "closed"], [closed.length ? Math.round(wins / closed.length * 100) + "%" : "–", "winners"], [closed.length ? signed(total) : "–", "on closed trades", closed.length ? cls(total) : null]].forEach(function(k){
+      var d = el("div"); d.appendChild(el("b", k[2] || null, k[0])); d.appendChild(el("span", null, k[1])); sm.appendChild(d); });
+    var ss = (STATE || {}).strategyStatus || {}, r = ss[SEL], vl = $("vsLine");
+    vl.textContent = "";
+    if (r && r.test && r.test.result != null && r.test.bench != null){
+      var u = r.test.unit === "a year" ? "% a year" : "%";
+      vl.textContent = (r.test.beats ? "Beats" : "Doesn't beat") + " buy-and-hold in its test: " + (r.test.result >= 0 ? "+" : "") + r.test.result + u + " vs the S&P 500's " + (r.test.bench >= 0 ? "+" : "") + r.test.bench + u + ". " + (r.why || "");
+    }
+    var box = clear($("cards"));
+    if (!show.length){ box.appendChild(el("p", "empty", "No trades to chart yet. A chart appears here the moment a strategy buys.")); return; }
+    var made = show.map(card);
+    made.forEach(function(m){ box.appendChild(m.node); });
+    made.forEach(function(m){ try { drawChart(m.box, m.ch); } catch (e) { clear(m.box).appendChild(el("p", "empty", "This chart couldn't be drawn.")); } });
+    if (location.hash){ var t = document.getElementById(location.hash.slice(1)); if (t && !render.scrolled){ render.scrolled = true; t.scrollIntoView({block: "start"}); } }
+  }
+
   var parts = location.pathname.split("/"), host = location.hostname.match(/^([^.]+)\.github\.io$/);
   var slug = host ? host[1] + "/" + parts[1] : "mxmedits/trading-agent.2";
   var base = "https://raw.githubusercontent.com/" + slug + "/main/docs/";
@@ -382,7 +411,8 @@ h1{font-size:26px;font-weight:600;letter-spacing:-.015em;margin:14px 0 2px}
     return Promise.all([load(base + "charts.json").catch(function(){ return load("charts.json").catch(function(){ return {charts: {}}; }); }),
                         load(base + "state.json").catch(function(){ return load("state.json").catch(function(){ return null; }); })])
       .then(function(r){ var key = (r[0] || {}).savedAt + "|" + (((r[1] || {}).fund || {}).lastSaved || "");
-        if (key === lastSaved) return; lastSaved = key; CHARTS = r[0] || {charts: {}}; STATE = r[1]; render(); });
+        if (key === lastSaved) return; lastSaved = key; CHARTS = r[0] || {charts: {}}; STATE = r[1];
+        try { render(); } catch (e) { lastSaved = null; clear($("cards")).appendChild(el("p", "empty", "The charts couldn't be drawn (" + e.message + "). Pull down to reload.")); } });
   }
   refresh();
   setInterval(refresh, 60000);
