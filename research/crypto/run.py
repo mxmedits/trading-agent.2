@@ -303,10 +303,12 @@ def evaluate(B, trades, cost, a=0, b=None):
         gross.append(g)
         wins += (1 + g) * (1 - cost) ** 2 > 1
     eq, pk, mdd = 1.0, 1.0, 0.0
-    for x in r:
+    yearly = {}                        # account value at each year's end, winnings reinvested (start = 1)
+    for j, x in enumerate(r):
         eq *= 1 + x
         pk = max(pk, eq)
         mdd = min(mdd, eq / pk - 1)
+        yearly[dt.datetime.fromtimestamp(B.t[a + j], dt.timezone.utc).year] = eq
     yrs = (B.t[b] - B.t[a]) / (365.25 * 86400)
     mu = sum(r) / len(r)
     sd = math.sqrt(sum((x - mu) ** 2 for x in r) / len(r))
@@ -314,7 +316,7 @@ def evaluate(B, trades, cost, a=0, b=None):
     return {"cagr": eq ** (1 / yrs) - 1 if eq > 0 and yrs > 0 else -1.0, "total": eq - 1, "worst_drop": mdd,
             "sharpe": mu / sd * math.sqrt(8766) if sd else 0, "trades": n, "trades_per_year": n / yrs if yrs else 0,
             "win": wins / n if n else None, "avg_gross": sum(gross) / n if n else None,
-            "time_in_market": sum(t[2] - t[0] for t in tr) / max(1, b - a)}
+            "time_in_market": sum(t[2] - t[0] for t in tr) / max(1, b - a), "yearly": yearly}
 
 
 def main():
@@ -360,6 +362,22 @@ def main():
                 ("%.0f%%" % (m["win"] * 100)) if m["win"] is not None else "-", ("%.2f" % (m["avg_gross"] * 100)) if m["avg_gross"] is not None else "-",
                 r["no fees"]["cagr"] * 100, r["active, limit orders 0.10%"]["cagr"] * 100, r["new account, limit orders 0.40%"]["cagr"] * 100,
                 r["halves"][0]["cagr"] * 100, r["halves"][1]["cagr"] * 100))
+        lines.append("")
+        # year by year: $10,000 at the start, winnings reinvested, value at each year's end
+        cols = ["Buy and hold", "Daily trend (not intraday): own while above 20-day average", "EMA 20/100 hourly trend",
+                "48-hour breakout, out on 24-hour low", "Volatility breakout (k 0.5), out at day's end",
+                "Bollinger dip below lower band in uptrend, out at middle or 48h"]
+        short = ["Buy & hold", "Daily trend", "Hourly EMA", "48h breakout", "Vol breakout", "Bollinger"]
+        lines.append("  Year by year, $10,000 at the start, winnings reinvested, value at year end (and that year's %)")
+        lines.append("  %-6s" % "Year" + "".join("%26s" % h for h in short))
+        prev = {c: 1.0 for c in cols}
+        for y in sorted(res[cols[0]][MAIN_FEE]["yearly"]):
+            row = "  %-6s" % y
+            for c in cols:
+                v = res[c][MAIN_FEE]["yearly"].get(y, prev[c])
+                row += "%26s" % ("$%s (%+.0f%%)" % (format(round(10000 * v), ","), (v / prev[c] - 1) * 100 if prev[c] > 0 else 0))
+                prev[c] = v
+            lines.append(row)
         lines.append("")
     json.dump(report, open(os.path.join(OUT, "report.json"), "w"), indent=1, default=str)
     open(os.path.join(OUT, "report.txt"), "w").write("\n".join(lines) + "\n")
