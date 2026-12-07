@@ -1,0 +1,35 @@
+# Intraday crypto strategy research on hourly prices since each coin started (data sites reachable from GitHub).
+name: research-crypto
+
+on:
+  push:
+    branches: [main]
+    paths: ["research/crypto/*.py", ".github/workflows/research-crypto.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: research-crypto
+  cancel-in-progress: false
+
+jobs:
+  crypto:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Backtest intraday crypto strategies
+        run: python research/crypto/run.py
+      - name: Save the results
+        if: always()
+        run: |
+          git config user.name "trading-agent"
+          git config user.email "trading-agent@users.noreply.github.com"
+          git add research/crypto/results || true
+          git commit -q -m "Research: intraday crypto strategies since inception" || exit 0
+          for i in 1 2 3 4 5 6; do git pull -q --rebase origin main && git push -q origin HEAD:main && break; sleep 7; done
