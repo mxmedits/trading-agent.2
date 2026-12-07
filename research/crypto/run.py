@@ -275,7 +275,8 @@ def strategies(B):
         "Own 13-21 UTC (US)": lambda: hold_hours(B, 13, 21),
         "Daily trend (not intraday): own while above 20-day average": lambda: signal_trades(
             B, lambda i, p, h: day_ok.get(B.day[i + 1] if i + 1 < len(B.day) else B.day[i], False) if B.hour[i] == 23 else p),
-        "Buy and hold": lambda: [(0, B.o[0], len(c) - 1, c[-1])],
+        # bought after the first 24 hours: a listing's first prints (SUI opened at $0.10 for a moment) can't be bought in size
+        "Buy and hold": lambda: [(24, B.o[24], len(c) - 1, c[-1])],
     }
     return {k: f() for k, f in S.items()}
 
@@ -285,8 +286,9 @@ def evaluate(B, trades, cost, a=0, b=None):
     """Hourly mark-to-market equity, all-in on each trade, between bar indices a and b."""
     last = len(B.c) - 1
     b = last if b is None else b
-    if len(trades) == 1 and trades[0][0] == 0 and trades[0][2] == last:          # buy and hold over a sub-period
-        tr = [(a, B.o[a], b, B.c[b])]
+    if len(trades) == 1 and trades[0][2] == last and (a or b < last):          # buy and hold over a sub-period
+        s0 = max(a, trades[0][0])
+        tr = [(s0, B.o[s0], b, B.c[b])]
     else:
         tr = [t for t in trades if t[0] >= a and t[2] <= b]
     r = [0.0] * (b - a + 1)
