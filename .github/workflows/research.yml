@@ -1,0 +1,35 @@
+# One-off research runs that need sites the agent can reach from GitHub (Cboe). Results are committed to research/.
+name: research
+
+on:
+  push:
+    branches: [main]
+    paths: ["research/diagonal/*.py", ".github/workflows/research.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: research
+  cancel-in-progress: false
+
+jobs:
+  diagonal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Backtest the SPY diagonal with Cboe prices
+        run: python research/diagonal/run.py
+      - name: Save the results
+        if: always()
+        run: |
+          git config user.name "trading-agent"
+          git config user.email "trading-agent@users.noreply.github.com"
+          git add research/diagonal/results || true
+          git commit -q -m "Research: SPY diagonal backtest with Cboe prices" || exit 0
+          for i in 1 2 3 4 5 6; do git pull -q --rebase origin main && git push -q origin HEAD:main && break; sleep 7; done
