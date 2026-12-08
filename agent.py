@@ -1552,6 +1552,9 @@ class Run:
         self.run_close_queue()
 
     def switch_request(self, key, on):
+        if key.startswith("lab:") and re.match(r"^lab:L-[0-9a-f]{7}$", key):
+            switches.settings(self.s)[key] = bool(on)
+            return "Lab bot %s is now %s" % (key[4:], "on" if on else "off")
         if key not in switches.DEFAULTS:
             return "%s isn't a switch I know" % key
         switches.settings(self.s)[key] = bool(on)

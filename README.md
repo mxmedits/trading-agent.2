@@ -131,6 +131,30 @@ Every trade is drawn on the chart of the strategy that made it, the moment it's 
 Charts are saved to `docs/charts.json` (open trades plus the last 30 closed per strategy), apart from the main records.
 A new strategy only needs a chart builder in `charts.py`; the page draws any chart in that shape.
 
+## Strategy lab
+
+`lab.py` is a research desk that runs every hour in its own workflow (`lab.yml`); its page is **Strategy lab**
+(`docs/lab.html`). Four agents:
+
+- **Scout** builds a strategy from blocks (10 entries such as RSI dips, down streaks, new highs or average crossovers;
+  an optional trend filter; 6 exits such as a fixed number of days, an RSI bounce, a trailing low or an ATR stop and
+  target) for one of six market baskets: US index ETFs, US sector ETFs, large US stocks, crypto, gold/oil/bonds and
+  Canadian stocks. That makes about 32,000 combinations. It never tests one twice and tries families that keep dying
+  less and less.
+- **Backtester** runs it on every symbol in the basket since its first day on Yahoo: signal at the close, fill at the
+  next open, the agent's costs (0.1% a side for stocks and ETFs, 0.8% for crypto) and a stop on every trade.
+- **Critic** tries to kill it. In order: too few trades (under 30), loses money after costs (profit factor under 1.1),
+  could be luck (t-statistic under 2), fails out of sample (the first 60% or last 40% of the years losing), works on
+  too few markets (under 60%). Those kill on their own. Three softer tests, dies if costs double, buy-and-hold does
+  better (risk-adjusted, on most markets) and breaks when a setting moves a notch, flag a strategy when one fails and
+  kill it when two do.
+- **Forward tester** gives every survivor a bot with $10,000 of study money. It trades the strategy on new days only,
+  exactly as the backtest would (checked: a year replayed through a bot gives the same trades). After 20 live trades a
+  bot losing badly (profit factor under 0.8 or down 30%) is retired. Bots never touch the account or a broker.
+
+Each death updates the lessons shown on the page. Switch research or any bot off from the page; it applies at the
+next hourly run. Files: `docs/lab.json` (the page) and `docs/lab_tested.json` (every strategy tested).
+
 ## RSI(5) pullback strategy
 
 From quantifiedstrategies.com, run on the whole market: every liquid US stock and ETF (about 1,800 a day), the TSX
@@ -230,6 +254,7 @@ To stop it: **Actions → agent → ⋯ → Disable workflow**.
 | `intraday.py` | the six intraday bots (the reel's 1-minute rules) and their one-month backtest |
 | `charts.py` | each trade's strategy chart, saved to `docs/charts.json` for `docs/charts.html` |
 | `switches.py` | the on/off switches, the backup GitHub-issue requests and the 2%-until-proven risk rule |
+| `lab.py` | the strategy lab: scout, backtester, critic and the bots that forward-test survivors |
 | `commands.py` | closes and switches from your page: signed on your device, relayed through ntfy.sh, checked by the agent |
 | `strategies.py` | the RSI(5) pullback strategy: rules, the morning list, the close check and the since-inception test |
 | `floor.py` | the trading floor: the nine desks and what they say to each other |

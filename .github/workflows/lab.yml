@@ -1,0 +1,44 @@
+# Strategy lab: every hour the scout, backtester and critic test new strategies, and the forward tester steps the
+# bots that trade the survivors with study money. Writes docs/lab.json and docs/lab_tested.json. Paper only.
+name: lab
+
+on:
+  schedule:
+    - cron: "41 * * * *"
+  push:
+    branches: [main]
+    paths: ["lab.py", ".github/workflows/lab.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: lab
+  cancel-in-progress: false
+
+jobs:
+  lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run the lab
+        run: python lab.py
+      - name: Save the lab's records
+        run: |
+          git config user.name "trading-agent"
+          git config user.email "trading-agent@users.noreply.github.com"
+          cp docs/lab.json /tmp/lab.json && cp docs/lab_tested.json /tmp/lab_tested.json
+          for i in 1 2 3 4 5 6 7 8; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            cp /tmp/lab.json docs/lab.json && cp /tmp/lab_tested.json docs/lab_tested.json
+            git add docs/lab.json docs/lab_tested.json
+            git commit -q -m "Lab $(date -u +%Y-%m-%dT%H:%MZ)" || exit 0
+            git push -q origin HEAD:main && exit 0
+            sleep 6
+          done
+          exit 1
