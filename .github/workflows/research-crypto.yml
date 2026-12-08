@@ -24,7 +24,13 @@ jobs:
         with:
           python-version: "3.12"
       - name: Backtest intraday crypto strategies
-        run: python research/crypto/run.py
+        env:
+          RESEARCH_CACHE: ${{ runner.temp }}/cache
+        run: mkdir -p "$RESEARCH_CACHE" && python research/crypto/run.py
+      - name: Backtest the agent's RSI(5) pullback on Bitcoin since 2011
+        env:
+          RESEARCH_CACHE: ${{ runner.temp }}/cache
+        run: python research/crypto/rsi5_btc.py
       - name: Save the results
         if: always()
         run: |
