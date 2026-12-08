@@ -1,0 +1,42 @@
+# The website publishes from the gh-pages branch. Whenever a page file changes on main, copy the page files there
+# and ask GitHub Pages to build. (The records the pages show, state.json and lab.json, are read live from main.)
+name: publish-pages
+
+on:
+  push:
+    branches: [main]
+    paths: ["docs/*.html", "docs/actions.js", "docs/manifest.json", "docs/icon-*.png", ".github/workflows/publish-pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: publish-pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Copy the page files to gh-pages
+        run: |
+          git config user.name "trading-agent"
+          git config user.email "trading-agent@users.noreply.github.com"
+          src=$(git rev-parse --short HEAD)
+          git fetch -q origin gh-pages
+          git worktree add -q /tmp/site -B gh-pages origin/gh-pages
+          cp docs/*.html docs/actions.js docs/manifest.json docs/icon-*.png /tmp/site/
+          cd /tmp/site
+          touch .nojekyll
+          git add -A
+          git commit -q -m "Page: publish from main $src" || { echo "Pages already up to date"; exit 0; }
+          git push -q origin gh-pages
+      - name: Ask GitHub Pages to build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST repos/$GITHUB_REPOSITORY/pages/builds || true
