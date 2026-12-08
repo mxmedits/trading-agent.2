@@ -1,0 +1,45 @@
+# Checks the GitHub Pages site: its settings, the latest builds (with any error), and asks for a fresh build.
+# Writes research/pages/status.txt.
+name: pages-check
+
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/pages-check.yml", "research/pages/request.txt"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read the Pages site and its builds, then request a build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "checked $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "== site"; gh api repos/$GITHUB_REPOSITORY/pages 2>&1 || true
+            echo "== latest build"; gh api repos/$GITHUB_REPOSITORY/pages/builds/latest 2>&1 || true
+            echo "== recent builds"; gh api "repos/$GITHUB_REPOSITORY/pages/builds?per_page=8" --jq '.[] | [.status, .created_at, .commit[0:7], (.error.message // "")] | @tsv' 2>&1 || true
+            echo "== request a build"; gh api -X POST repos/$GITHUB_REPOSITORY/pages/builds 2>&1 || true
+            echo "== recent pages workflow runs"; gh api "repos/$GITHUB_REPOSITORY/actions/runs?per_page=30" --jq '.workflow_runs[] | select(.name | test("pages";"i")) | [.name, .status, (.conclusion // ""), .created_at, .head_sha[0:7], .event] | @tsv' 2>&1 | head -15 || true
+          } > research/pages/status.txt
+          cat research/pages/status.txt
+      - name: Save
+        run: |
+          git config user.name "trading-agent"
+          git config user.email "trading-agent@users.noreply.github.com"
+          cp research/pages/status.txt /tmp/status.txt
+          for i in 1 2 3 4 5 6; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            mkdir -p research/pages && cp /tmp/status.txt research/pages/status.txt
+            git add research/pages/status.txt
+            git commit -q -m "Pages check $(date -u +%H:%MZ)" || exit 0
+            git push -q origin HEAD:main && exit 0
+            sleep 5
+          done
