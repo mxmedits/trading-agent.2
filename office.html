@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The office</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#070d1a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:dark;
+  --page:#070d1a; --surface:rgba(14,22,40,.86); --solid:#0e1628; --ink:#edf1f7; --ink2:#b8c1d1; --muted:#8a95a8;
+  --ring:rgba(255,255,255,.10); --agent:#58b4ff; --up:#2fbf4f; --down:#f07b7b;
+  --font:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+:root[data-theme="light"]{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:var(--page);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased}
+a{color:var(--agent)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--agent);outline-offset:2px;border-radius:4px}
+#stage{position:fixed;inset:0}
+#stage canvas{display:block;touch-action:none}
+.hud{position:fixed;left:0;right:0;top:0;padding:max(12px,env(safe-area-inset-top)) 16px 0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;pointer-events:none}
+.hud > *{pointer-events:auto}
+.title h1{margin:8px 0 2px;font-size:24px;font-weight:600;letter-spacing:-.01em}
+.title p{margin:0;color:var(--ink2);font-size:13.5px;max-width:44ch}
+.back{font-size:13px;font-weight:500;text-decoration:none;border:1px solid var(--ring);background:var(--surface);padding:4px 11px;border-radius:999px;color:var(--ink2);display:inline-block;backdrop-filter:blur(6px)}
+.links{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.live{font-size:12.5px;color:var(--muted);margin-top:8px;text-align:right}
+.legend{position:fixed;left:16px;bottom:max(14px,env(safe-area-inset-bottom));font-size:12px;color:var(--muted);pointer-events:none;max-width:60ch}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.lbl{position:absolute;transform:translate(-50%,-100%);pointer-events:auto;cursor:pointer;background:var(--surface);border:1px solid var(--ring);border-radius:10px;padding:5px 9px 6px;white-space:nowrap;backdrop-filter:blur(6px);font-size:12px;line-height:1.3;transition:opacity .2s}
+.lbl b{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600}
+.lbl b i{width:7px;height:7px;border-radius:50%;background:#4a5670;display:inline-block}
+.lbl.on b i{background:var(--c);box-shadow:0 0 8px var(--c)}
+.lbl span{color:var(--muted);display:block;max-width:190px;overflow:hidden;text-overflow:ellipsis}
+.lbl.hub{border-color:rgba(88,180,255,.45)}
+@media (max-width:640px){.lbl span{display:none}.lbl{padding:4px 8px}}
+.sheet{position:fixed;left:50%;bottom:0;transform:translate(-50%,105%);width:min(560px,100%);max-height:72vh;overflow:auto;background:var(--solid);border:1px solid var(--ring);border-bottom:0;border-radius:16px 16px 0 0;padding:16px 18px max(18px,env(safe-area-inset-bottom));transition:transform .25s ease;box-shadow:0 -10px 40px rgba(0,0,0,.45)}
+.sheet.open{transform:translate(-50%,0)}
+.sheet h2{margin:0;font-size:19px;display:flex;align-items:center;gap:9px}
+.sheet h2 i{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.sheet .role{color:var(--ink2);font-size:13.5px;margin:6px 0 12px}
+.sheet .close{position:absolute;right:12px;top:12px;border:1px solid var(--ring);background:transparent;border-radius:999px;width:32px;height:32px;cursor:pointer;color:var(--ink2)}
+.kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.kv div small{display:block;color:var(--muted);font-size:11.5px}
+.kv div b{font-family:var(--mono);font-weight:500;font-size:15px}
+.msgs{list-style:none;margin:0;padding:0}
+.msgs li{padding:7px 0;border-top:1px solid var(--ring);font-size:13px;color:var(--ink2);display:grid;grid-template-columns:72px 1fr;gap:8px}
+.msgs time{color:var(--muted);font-size:12px}
+.more{display:inline-block;margin-top:10px;font-size:13.5px}
+.fallback{position:fixed;inset:110px 16px 16px;overflow:auto;display:none;gap:10px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.fallback .card{background:var(--solid);border:1px solid var(--ring);border-radius:12px;padding:12px;cursor:pointer}
+@media (prefers-reduced-motion: reduce){.sheet{transition:none}}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+</head>
+<body>
+<div id="stage" aria-label="A 3D view of the agent's office: glass rooms around a glowing brain. Drag to turn it, pinch or scroll to zoom, tap a room to see its work."></div>
+<div id="labels"></div>
+<div class="hud">
+  <div class="title">
+    <a class="back" href="index.html">← Trading agent</a>
+    <h1>The office</h1>
+    <p>Eleven desks run the agent around the clock. A lit room has worked in the last few minutes; tap one to see what it did.</p>
+  </div>
+  <div>
+    <div class="links"><a class="back" href="lab.html">Strategy lab</a><a class="back" href="charts.html">Charts</a></div>
+    <div class="live" id="live">Loading</div>
+  </div>
+</div>
+<div class="fallback" id="fallback"></div>
+<div class="legend" id="legend">Drag to turn · pinch or scroll to zoom · the brain in the middle holds everything the desks have learned</div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="false" aria-labelledby="shTitle">
+  <button class="close" type="button" id="shClose" aria-label="Close">✕</button>
+  <h2 id="shTitle"><i></i><span></span></h2>
+  <p class="role" id="shRole"></p>
+  <div class="kv" id="shKv"></div>
+  <ul class="msgs" id="shMsgs"></ul>
+  <a class="more" id="shMore" href="#"></a>
+</div>
+<script>
+(function(){
+  "use strict";
+  var ROOMS = [
+    {key: "scout", name: "Scout", color: "#3ab0ff", figs: 1, lab: "scout", role: "Hunts for new strategy ideas: builds each one from entry, filter and exit blocks it hasn't tried, steered by the lessons.", link: ["lab.html", "Open the strategy lab"]},
+    {key: "backtester", name: "Backtester", color: "#8b7bff", figs: 2, lab: "backtester", role: "Tests every idea since each market's first day, with costs and a stop on every trade.", link: ["lab.html", "See the funnel"]},
+    {key: "critic", name: "Critic", color: "#ff6b6b", figs: 1, lab: "critic", role: "Tries to kill every strategy with eight tests, and keeps watching the survivors live.", link: ["lab.html", "Where strategies die"]},
+    {key: "forward", name: "Forward tester", color: "#2fd08a", figs: 2, lab: "forward", role: "Runs a bot with $10,000 of study money for every survivor. Proven bots may trade the account.", link: ["lab.html#survivors", "Survivors and their bots"]},
+    {key: "mood", name: "Market mood", color: "#f5b53d", figs: 1, desks: ["strategy"], lab: "mood", role: "Checks the market's mood every morning: trends, fear, credit, breadth, the dollar, rates, bitcoin and gold. Also the clock and the Fed calendar.", link: ["lab.html#mood", "Today's mood"]},
+    {key: "research", name: "Research and news", color: "#4fd1c5", figs: 3, desks: ["research", "news", "analyst"], role: "Scans thousands of charts, reads the headlines and company filings, and finds setups worth a look.", link: ["index.html", "The agent's page"]},
+    {key: "quant", name: "Quant", color: "#b28dff", figs: 1, desks: ["quant"], role: "Runs the time machine: thousands of replays of every trade idea before it is taken.", link: ["index.html", "The agent's page"]},
+    {key: "risk", name: "Risk", color: "#ff8f5a", figs: 1, desks: ["risk"], role: "Sizes every trade, runs the rule checks, and stops trading when a limit is hit.", link: ["index.html", "The agent's page"]},
+    {key: "trader", name: "Trader", color: "#5aa9ff", figs: 2, desks: ["trader"], role: "Places the paper trades, watches stops and take profits, and closes what you ask it to.", link: ["charts.html", "Every trade's chart"]},
+    {key: "pm", name: "Portfolio manager", color: "#ffd166", figs: 1, desks: ["pm"], role: "Decides, runs the morning meeting and the closing bell, and keeps the account against buy-and-hold.", link: ["index.html", "The account"]},
+    {key: "bots", name: "Intraday bots", color: "#e87ba4", figs: 2, desks: ["bots"], role: "The 1-minute bots, one per market, trading their own study money.", link: ["index.html", "The bots"]}
+  ];
+  var LAB = null, STATE = null, ACTIVE = {}, reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function $(id){ return document.getElementById(id); }
+  function el(t, c, txt){ var e = document.createElement(t); if (c) e.className = c; if (txt != null) e.textContent = txt; return e; }
+  function clear(e){ while (e.firstChild) e.removeChild(e.firstChild); return e; }
+  function fmt(n){ return Math.round(n || 0).toLocaleString("en-US"); }
+  function money(n){ return "$" + fmt(n); }
+  function mins(s){ return s ? (Date.now() - new Date(s).getTime()) / 60000 : 1e9; }
+  function ago(s){ var m = Math.round(mins(s)); if (m > 1e8) return "not yet"; if (m < 1) return "just now"; if (m < 60) return m + " min ago"; var h = Math.round(m / 60); return h < 48 ? h + " h ago" : Math.round(h / 24) + " days ago"; }
+  function when(s){ var d = new Date(s); return isNaN(d) ? "" : d.toLocaleString("en-US", {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"}); }
+
+  // ---------- what each room has been doing
+  function floorMsgs(desks){
+    var m = ((STATE || {}).floor || {}).messages || [];
+    return m.filter(function(x){ return desks.indexOf(x.d) >= 0; }).sort(function(a, b){ return a.t < b.t ? 1 : -1; });
+  }
+  function labLog(agent){ return ((LAB || {}).log || []).filter(function(x){ return x.agent === agent; }); }
+  function info(r){
+    var out = {line: "", kv: [], msgs: [], last: null};
+    var L = LAB || {}, S = STATE || {}, f = L.funnel || {}, ag = (L.agents || {})[r.lab] || {};
+    if (r.lab){ out.last = ag.last; labLog(r.lab).slice(0, 6).forEach(function(x){ out.msgs.push([x.at, x.text]); }); }
+    if (r.desks){ var fm = floorMsgs(r.desks); if (fm.length && (!out.last || fm[0].t > out.last)) out.last = fm[0].t; fm.slice(0, 6).forEach(function(x){ out.msgs.push([x.t, x.x]); }); }
+    out.msgs.sort(function(a, b){ return a[0] < b[0] ? 1 : -1; }); out.msgs = out.msgs.slice(0, 7);
+    var bots = L.bots || [], fund = S.fund || {}, pos = Object.keys(S.positions || {}).length;
+    if (r.key === "scout"){ out.line = fmt(ag.done) + " ideas proposed"; out.kv = [["Ideas", fmt(ag.done)], ["Combinations tried", ((L.space || {}).total ? ((L.space.tested / L.space.total) * 100).toFixed(1) + "%" : "–")], ["Lessons", fmt((L.lessons || []).length)]]; }
+    if (r.key === "backtester"){ out.line = fmt(f.tested) + " backtests"; out.kv = [["Tested", fmt(f.tested)], ["Markets", "6 baskets"], ["Since", "each one's first day"]]; }
+    if (r.key === "critic"){ out.line = fmt(f.dead) + " killed · " + fmt(f.passed) + " passed"; out.kv = [["Killed", fmt(f.dead)], ["Flagged", fmt(f.flagged)], ["Passed", fmt(f.passed)]]; }
+    if (r.key === "forward"){ var pf = L.portfolio || {}; out.line = fmt(pf.bots) + " bots · " + money(pf.equity); out.kv = [["Bots trading", fmt(pf.bots)], ["Study money", money(pf.equity)], ["Proven", fmt(((L.account || {}).proven || []).length)]]; }
+    if (r.key === "mood"){ var md = L.mood || {}; out.line = md.regime ? md.regime + " (" + (md.score > 0 ? "+" : "") + md.score + ")" : "checks each morning"; out.kv = [["Mood", md.regime || "–"], ["Score", md.score != null ? (md.score > 0 ? "+" : "") + md.score : "–"], ["Checked", md.at ? ago(md.at) : "–"]];
+      if (md.signals) md.signals.slice(0, 9).forEach(function(s){ out.msgs.push([md.at, s.name + ": " + s.reading + " (" + s.value + ")"]); }); out.msgs = out.msgs.slice(0, 9); }
+    if (r.key === "research"){ out.line = (fund.lastStockScan ? "scanned " + ago(fund.lastStockScan) : "scans the market"); out.kv = [["Last stock scan", ago(fund.lastStockScan)], ["Last ETF scan", ago(fund.lastEtfScan)], ["Futures scan", ago(fund.lastFuturesScan)]]; }
+    if (r.key === "quant"){ out.line = "replays every idea"; out.kv = [["Messages", fmt(floorMsgs(r.desks).length)], ["Last", ago(out.last)], ["Mode", fund.phase || "paper"]]; }
+    if (r.key === "risk"){ out.line = (fund.halted ? "halted: " + fund.haltReason : "limits clear"); out.kv = [["Worst drop", (fund.maxDrawdownPct != null ? "−" + fund.maxDrawdownPct + "%" : "–")], ["Trades today", fmt(fund.entriesToday)], ["This week", fmt(fund.entriesThisWeek)]]; }
+    if (r.key === "trader"){ out.line = pos + " positions open"; out.kv = [["Open", fmt(pos)], ["Trades logged", fmt((S.trades || []).length)], ["Last run", ago(fund.lastRun)]]; }
+    if (r.key === "pm"){ var eq = fund.equityCad, bm = fund.benchmarkCad; out.line = eq ? money(eq) + " vs " + money(bm) + " holding" : "runs the account"; out.kv = [["Account", eq ? money(eq) : "–"], ["Buy and hold", bm ? money(bm) : "–"], ["Days", fmt(fund.tradingDays)]];
+      if (fund.lastRunNote) out.msgs.unshift([fund.lastRun, fund.lastRunNote]); out.msgs = out.msgs.slice(0, 7); }
+    if (r.key === "bots"){ var sd = ((S.intraday || {}).study) || {}; out.line = sd.equityCad ? "study money " + money(sd.equityCad) : "trades study money"; out.kv = [["Study money", sd.equityCad ? money(sd.equityCad) : "–"], ["Started with", money(sd.start || 10000)], ["Since", sd.since || "–"]]; }
+    if (!out.line) out.line = "";
+    return out;
+  }
+  function isActive(r, inf){ return mins(inf.last) < (r.lab && !r.desks ? 75 : 20); }
+
+  // ---------- the scene
+  var stage = $("stage"), labels = $("labels");
+  var hasGL = (function(){ try { var c = document.createElement("canvas"); return !!(window.THREE && (c.getContext("webgl") || c.getContext("experimental-webgl"))); } catch (e) { return false; } })();
+  var renderer, scene, camera, controls, rooms = [], hub = {}, packets = [], pickables = [], clock;
+  var RING = 16.5, RR = 3.5, HUB = 5.4;
+
+  function glowTex(){
+    var c = document.createElement("canvas"); c.width = c.height = 64; var g = c.getContext("2d");
+    var gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(0.35, "rgba(255,255,255,.35)"); gr.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c);
+  }
+  var GLOW;
+  function glow(color, size, op){
+    var m = new THREE.SpriteMaterial({map: GLOW, color: new THREE.Color(color), transparent: true, opacity: op == null ? 0.8 : op, blending: THREE.AdditiveBlending, depthWrite: false});
+    var s = new THREE.Sprite(m); s.scale.set(size, size, 1); return s;
+  }
+  function box(w, h, d, mat){ return new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); }
+  function std(color, o){ return new THREE.MeshStandardMaterial(Object.assign({color: new THREE.Color(color), roughness: 0.8, metalness: 0.05}, o || {})); }
+
+  function hexCorners(R, rot){ var pts = []; for (var k = 0; k < 6; k++){ var t = k * Math.PI / 3 + rot; pts.push([R * Math.sin(t), R * Math.cos(t)]); } return pts; }
+
+  function makeRoom(r, i){
+    var a = i / ROOMS.length * Math.PI * 2, g = new THREE.Group();
+    g.position.set(RING * Math.sin(a), 0, RING * Math.cos(a)); g.rotation.y = a; scene.add(g);
+    var rot = Math.PI * 150 / 180, acc = new THREE.Color(r.color);
+    var floor = new THREE.Mesh(new THREE.CylinderGeometry(RR, RR, 0.24, 6), std(0x0e1a36, {roughness: 0.9}));
+    floor.rotation.y = rot; floor.position.y = 0.12; floor.userData.room = i; g.add(floor); pickables.push(floor);
+    var inner = new THREE.Mesh(new THREE.CylinderGeometry(RR * 0.9, RR * 0.9, 0.02, 6), std(0x13254a, {roughness: 0.7}));
+    inner.rotation.y = rot; inner.position.y = 0.25; inner.userData.room = i; g.add(inner); pickables.push(inner);
+    var cs = hexCorners(RR, rot), rimPts = [];
+    cs.concat([cs[0]]).forEach(function(c){ rimPts.push(new THREE.Vector3(c[0], 0.26, c[1])); });
+    var rim = new THREE.Line(new THREE.BufferGeometry().setFromPoints(rimPts), new THREE.LineBasicMaterial({color: acc, transparent: true, opacity: 0.9}));
+    g.add(rim);
+    var glass = new THREE.MeshStandardMaterial({color: 0x86c8ff, transparent: true, opacity: 0.07, roughness: 0.15, metalness: 0.1, depthWrite: false, side: THREE.DoubleSide});
+    var railMat = new THREE.MeshBasicMaterial({color: acc, transparent: true, opacity: 0.55});
+    for (var k = 1; k < 6; k++){
+      var p1 = cs[k], p2 = cs[(k + 1) % 6], dx = p2[0] - p1[0], dz = p2[1] - p1[1], len = Math.hypot(dx, dz), ang = Math.atan2(-dz, dx);
+      var w = box(len, 1.3, 0.05, glass); w.position.set((p1[0] + p2[0]) / 2, 0.9, (p1[1] + p2[1]) / 2); w.rotation.y = ang; g.add(w);
+      var rail = box(len, 0.04, 0.07, railMat); rail.position.set(w.position.x, 1.56, w.position.z); rail.rotation.y = ang; g.add(rail);
+      var post = box(0.08, 1.32, 0.08, std(0x22355f)); post.position.set(p1[0], 0.9, p1[1]); g.add(post);
+    }
+    // desks, monitors, chairs and people facing the back wall
+    var n = r.figs, xs = n === 1 ? [0] : n === 2 ? [-0.95, 0.95] : [-1.45, 0, 1.45], screens = [], people = [];
+    var wood = std(0x8a5a3a, {roughness: 0.65}), dark = std(0x1d2230), seatMat = std(0x262c3a);
+    xs.forEach(function(x){
+      var top = box(1.2, 0.06, 0.6, wood); top.position.set(x, 0.78, 1.15); g.add(top);
+      var side1 = box(0.06, 0.52, 0.56, dark); side1.position.set(x - 0.56, 0.52, 1.15); g.add(side1);
+      var side2 = side1.clone(); side2.position.x = x + 0.56; g.add(side2);
+      var stand = box(0.05, 0.16, 0.05, dark); stand.position.set(x, 0.89, 1.32); g.add(stand);
+      var mon = box(0.62, 0.38, 0.03, std(0x0a0e16)); mon.position.set(x, 1.13, 1.33); g.add(mon);
+      var scr = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.32), new THREE.MeshBasicMaterial({color: 0x1b2a44}));
+      scr.position.set(x, 1.13, 1.312); scr.rotation.y = Math.PI; g.add(scr); screens.push(scr);
+      var seat = box(0.44, 0.06, 0.44, seatMat); seat.position.set(x, 0.46, 0.55); g.add(seat);
+      var back = box(0.44, 0.5, 0.06, seatMat); back.position.set(x, 0.74, 0.32); g.add(back);
+      var person = new THREE.Group();
+      var body = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.2, 0.5, 14), std(acc.clone().lerp(new THREE.Color(0xdfe6f2), 0.45)));
+      body.position.y = 0.76; person.add(body);
+      var head = new THREE.Mesh(new THREE.SphereGeometry(0.135, 16, 12), std(0xe9eef7, {roughness: 0.5})); head.position.y = 1.15; person.add(head);
+      person.position.set(x, 0, 0.6); g.add(person); people.push(person);
+    });
+    // plants and a little life
+    [[-2.2, -0.9], [2.2, -0.9]].forEach(function(p, j){
+      if (j === 1 && n === 3) return;
+      var pot = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.13, 0.32, 12), std(0x3a2a20)); pot.position.set(p[0], 0.42, p[1]); g.add(pot);
+      var leaf = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8), std(0x2f9e5e, {roughness: 0.9})); leaf.scale.set(1, 1.35, 1); leaf.position.set(p[0], 0.88, p[1]); g.add(leaf);
+    });
+    var light = new THREE.PointLight(acc, 0.3, 8, 2); light.position.set(0, 2.4, 0.6); g.add(light);
+    var halo = glow(r.color, 3.2, 0.0); halo.position.set(0, 1.6, 1.1); g.add(halo);
+    // corridor to the hub
+    var cl = RING - HUB - RR * Math.cos(Math.PI / 6) + 0.4;
+    var cor = box(1.3, 0.12, cl, std(0x0b1530, {roughness: 0.9}));
+    cor.position.set(RING * Math.sin(a) - Math.sin(a) * (RR * 0.866 + cl / 2 - 0.2), 0.06, RING * Math.cos(a) - Math.cos(a) * (RR * 0.866 + cl / 2 - 0.2));
+    cor.rotation.y = a; scene.add(cor);
+    [-0.62, 0.62].forEach(function(o){
+      var s = box(0.04, 0.03, cl, new THREE.MeshBasicMaterial({color: acc, transparent: true, opacity: 0.35}));
+      s.position.copy(cor.position); s.position.x += Math.cos(a) * o; s.position.z += -Math.sin(a) * o; s.position.y = 0.13; s.rotation.y = a; scene.add(s);
+    });
+    var start = new THREE.Vector3(RING * Math.sin(a) - Math.sin(a) * RR * 0.8, 0.4, RING * Math.cos(a) - Math.cos(a) * RR * 0.8);
+    var end = new THREE.Vector3(Math.sin(a) * HUB * 0.75, 0.4, Math.cos(a) * HUB * 0.75);
+    rooms.push({r: r, g: g, light: light, halo: halo, screens: screens, people: people, rim: rim, rail: railMat, start: start, end: end, acc: acc,
+                anchor: new THREE.Vector3(g.position.x, 2.9, g.position.z), active: false, phase: Math.random() * 6});
+  }
+
+  function makeHub(){
+    var floor = new THREE.Mesh(new THREE.CylinderGeometry(HUB, HUB, 0.3, 6), std(0x0f1f45, {roughness: 0.85})); floor.position.y = 0.15; floor.userData.room = -1; scene.add(floor); pickables.push(floor);
+    var pad = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 0.04, 48), new THREE.MeshBasicMaterial({color: 0x123a6e})); pad.position.y = 0.32; pad.userData.room = -1; scene.add(pad); pickables.push(pad);
+    var cs = hexCorners(HUB, 0), pts = cs.concat([cs[0]]).map(function(c){ return new THREE.Vector3(c[0], 0.31, c[1]); });
+    scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({color: 0x58b4ff})));
+    var core = new THREE.Group(); core.position.y = 2.6; scene.add(core);
+    var ico = new THREE.Mesh(new THREE.IcosahedronGeometry(1.35, 1), new THREE.MeshBasicMaterial({color: 0x6cc7ff, wireframe: true, transparent: true, opacity: 0.85}));
+    var inner = new THREE.Mesh(new THREE.IcosahedronGeometry(0.85, 2), new THREE.MeshBasicMaterial({color: 0x2a78d6, transparent: true, opacity: 0.55}));
+    core.add(ico); core.add(inner);
+    var ring = new THREE.Mesh(new THREE.TorusGeometry(2.2, 0.025, 8, 96), new THREE.MeshBasicMaterial({color: 0x58b4ff, transparent: true, opacity: 0.7})); ring.rotation.x = Math.PI / 2; core.add(ring);
+    var ring2 = ring.clone(); ring2.scale.set(0.8, 0.8, 0.8); ring2.rotation.x = Math.PI / 2.6; core.add(ring2);
+    var g1 = glow(0x3d8dff, 9, 0.55); core.add(g1);
+    var beam = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.4, 2.3, 16, 1, true), new THREE.MeshBasicMaterial({color: 0x58b4ff, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false}));
+    beam.position.y = 1.4; scene.add(beam);
+    var pl = new THREE.PointLight(0x4a9dff, 1.2, 16, 2); pl.position.y = 2.6; scene.add(pl);
+    hub = {core: core, ico: ico, inner: inner, ring: ring, ring2: ring2, glow: g1, light: pl, pulse: 0, anchor: new THREE.Vector3(0, 4.7, 0)};
+  }
+
+  function build(){
+    renderer = new THREE.WebGLRenderer({antialias: true});
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.9;
+    stage.appendChild(renderer.domElement);
+    scene = new THREE.Scene(); scene.background = new THREE.Color(0x070d1a); scene.fog = new THREE.Fog(0x070d1a, 48, 105);
+    camera = new THREE.PerspectiveCamera(40, 1, 0.1, 300);
+    GLOW = glowTex();
+    scene.add(new THREE.HemisphereLight(0x7fa8ff, 0x050a14, 0.32));
+    var dl = new THREE.DirectionalLight(0xbcd4ff, 0.32); dl.position.set(12, 30, 18); scene.add(dl);
+    scene.add(new THREE.AmbientLight(0x4a64a0, 0.08));
+    var ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), std(0x050913, {roughness: 1})); ground.rotation.x = -Math.PI / 2; scene.add(ground);
+    var grid = new THREE.GridHelper(200, 80, 0x16264a, 0x0c1528); grid.position.y = 0.005; grid.material.transparent = true; grid.material.opacity = 0.6; scene.add(grid);
+    makeHub();
+    ROOMS.forEach(makeRoom);
+    controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true; controls.dampingFactor = 0.08; controls.enablePan = false;
+    controls.minDistance = 14; controls.maxDistance = 130; controls.maxPolarAngle = 1.28; controls.minPolarAngle = 0.25;
+    controls.autoRotate = !reduce; controls.autoRotateSpeed = 0.35;
+    controls.addEventListener("start", function(){ controls.autoRotate = false; });
+    clock = new THREE.Clock();
+    resize(); window.addEventListener("resize", resize);
+    var down = null;
+    renderer.domElement.addEventListener("pointerdown", function(e){ down = [e.clientX, e.clientY]; });
+    renderer.domElement.addEventListener("pointerup", function(e){
+      if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
+      var rect = renderer.domElement.getBoundingClientRect(), v = new THREE.Vector2((e.clientX - rect.left) / rect.width * 2 - 1, -(e.clientY - rect.top) / rect.height * 2 + 1);
+      var rc = new THREE.Raycaster(); rc.setFromCamera(v, camera);
+      var hit = rc.intersectObjects(pickables, false)[0];
+      if (hit) open(hit.object.userData.room);
+    });
+    ROOMS.forEach(function(r, i){ var d = el("div", "lbl"); d.style.setProperty("--c", r.color); d.tabIndex = 0; d.setAttribute("role", "button");
+      d.appendChild(el("b")); d.appendChild(el("span")); d.onclick = function(){ open(i); }; d.onkeydown = function(e){ if (e.key === "Enter" || e.key === " "){ e.preventDefault(); open(i); } };
+      labels.appendChild(d); rooms[i].label = d; });
+    var hl = el("div", "lbl hub on"); hl.style.setProperty("--c", "#58b4ff"); hl.tabIndex = 0; hl.setAttribute("role", "button"); hl.appendChild(el("b")); hl.appendChild(el("span"));
+    hl.onclick = function(){ open(-1); }; hl.onkeydown = function(e){ if (e.key === "Enter"){ open(-1); } }; labels.appendChild(hl); hub.label = hl;
+    renderer.setAnimationLoop(frame);
+  }
+
+  function resize(){
+    var w = window.innerWidth, h = window.innerHeight;
+    renderer.setSize(w, h); camera.aspect = w / h;
+    if (!resize.done){                     // start far enough out to see the whole ring on this screen's shape
+      var d = Math.max(42, Math.min(122, 21 / (Math.tan(20 * Math.PI / 180) * (w / h)))), k = d / Math.hypot(27, 33);
+      camera.position.set(0, 27 * k, 33 * k); resize.done = true;
+    }
+    camera.updateProjectionMatrix();
+  }
+
+  function spawn(room){
+    var m = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), new THREE.MeshBasicMaterial({color: room.acc}));
+    var gl = glow(room.r.color, 0.9, 0.9); m.add(gl); scene.add(m);
+    packets.push({m: m, room: room, t: 0, speed: 0.18 + Math.random() * 0.12});
+  }
+
+  var v3 = new THREE.Vector3();
+  function frame(){
+    var dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+    controls.update();
+    var cd = camera.position.distanceTo(controls.target); scene.fog.near = cd * 1.05; scene.fog.far = cd * 2.4;
+    if (!reduce){
+      hub.ico.rotation.y += dt * 0.25; hub.ico.rotation.x += dt * 0.08; hub.inner.rotation.y -= dt * 0.3;
+      hub.ring.rotation.z += dt * 0.2; hub.ring2.rotation.z -= dt * 0.3;
+      hub.pulse = Math.max(0, hub.pulse - dt * 1.4);
+      var p = 1 + hub.pulse * 0.25 + Math.sin(t * 1.6) * 0.03; hub.inner.scale.set(p, p, p);
+      hub.glow.material.opacity = 0.45 + hub.pulse * 0.4 + Math.sin(t * 1.6) * 0.05;
+      rooms.forEach(function(rm){
+        if (rm.active){
+          rm.people.forEach(function(pp, j){ pp.position.y = Math.abs(Math.sin(t * 6 + j + rm.phase)) * 0.025; pp.rotation.y = Math.sin(t * 0.8 + j) * 0.12; });
+          rm.screens.forEach(function(s, j){ s.material.color.copy(rm.acc).multiplyScalar(0.75 + 0.25 * Math.sin(t * 9 + j * 2 + rm.phase)); });
+          if (Math.random() < dt * 0.9) spawn(rm);
+        }
+      });
+      for (var i = packets.length - 1; i >= 0; i--){
+        var pk = packets[i]; pk.t += dt * pk.speed;
+        v3.copy(pk.room.start).lerp(pk.room.end, pk.t); pk.m.position.copy(v3); pk.m.position.y = 0.4 + Math.sin(pk.t * Math.PI) * 0.4;
+        if (pk.t >= 1){ scene.remove(pk.m); pk.m.geometry.dispose(); packets.splice(i, 1); hub.pulse = Math.min(1, hub.pulse + 0.35); }
+      }
+    }
+    renderer.render(scene, camera);
+    place();
+  }
+
+  function place(){
+    var w = window.innerWidth, h = window.innerHeight;
+    function at(lbl, pos){
+      v3.copy(pos).project(camera);
+      if (v3.z > 1 || v3.x < -1.2 || v3.x > 1.2 || v3.y < -1.2 || v3.y > 1.2){ lbl.style.opacity = 0; return; }
+      lbl.style.opacity = 1; lbl.style.left = ((v3.x + 1) / 2 * w) + "px"; lbl.style.top = ((1 - v3.y) / 2 * h) + "px";
+      lbl.style.zIndex = String(Math.round((1 - v3.z) * 1000));
+    }
+    rooms.forEach(function(rm){ if (rm.label) at(rm.label, rm.anchor); });
+    if (hub.label) at(hub.label, hub.anchor);
+  }
+
+  // ---------- live data onto the scene
+  function apply(){
+    ROOMS.forEach(function(r, i){
+      var inf = info(r), on = isActive(r, inf); ACTIVE[r.key] = on;
+      var rm = rooms[i];
+      if (rm){
+        rm.active = on && !reduce ? true : on;
+        rm.light.intensity = on ? 1.8 : 0.35;
+        rm.halo.material.opacity = on ? 0.35 : 0.0;
+        rm.rail.opacity = on ? 0.95 : 0.35;
+        if (!on || reduce) rm.screens.forEach(function(s){ s.material.color.set(on ? rm.acc : 0x1b2a44); });
+        var lb = rm.label; lb.className = "lbl" + (on ? " on" : "");
+        lb.firstChild.textContent = ""; lb.firstChild.appendChild(el("i")); lb.firstChild.appendChild(document.createTextNode(r.name));
+        lb.lastChild.textContent = inf.line + (inf.last ? " · " + ago(inf.last) : "");
+        lb.setAttribute("aria-label", r.name + ": " + inf.line + ". " + (on ? "Working now." : "Quiet.") + " Open details.");
+      }
+      if (!hasGL) fallbackCard(r, i, inf, on);
+    });
+    if (hub.label){
+      var L = LAB || {};
+      hub.label.firstChild.textContent = ""; hub.label.firstChild.appendChild(el("i")); hub.label.firstChild.appendChild(document.createTextNode("The brain"));
+      hub.label.lastChild.textContent = fmt((L.lessons || []).length) + " lessons · " + fmt((L.funnel || {}).tested) + " strategies";
+    }
+    var lr = (STATE && STATE.fund && STATE.fund.lastRun) || null;
+    $("live").textContent = "Agent " + ago(lr) + " · lab " + ago((LAB || {}).updated);
+  }
+  function fallbackCard(r, i, inf, on){
+    var fb = $("fallback"); fb.style.display = "grid";
+    var c = document.getElementById("fb-" + r.key) || el("div", "card"); c.id = "fb-" + r.key; clear(c);
+    c.appendChild(el("b", null, (on ? "● " : "○ ") + r.name)); c.appendChild(el("div", null, inf.line)); c.onclick = function(){ open(i); };
+    if (!c.parentNode) fb.appendChild(c);
+  }
+
+  // ---------- the detail sheet
+  var openIdx = null;
+  function open(i){
+    openIdx = i;
+    var sh = $("sheet"), h = $("shTitle"), kv = clear($("shKv")), ms = clear($("shMsgs")), more = $("shMore");
+    if (i === -1){
+      var L = LAB || {};
+      sh.style.setProperty("--c", "#58b4ff"); h.lastChild.textContent = "The brain";
+      $("shRole").textContent = "Everything the desks learn goes here: every strategy tested, why each died, and the lessons that steer the scout.";
+      [["Strategies tested", fmt((L.funnel || {}).tested)], ["Lessons", fmt((L.lessons || []).length)], ["Families tried", fmt(Object.keys(L.families || {}).length)]].forEach(function(x){ var d = el("div"); d.appendChild(el("small", null, x[0])); d.appendChild(el("b", null, x[1])); kv.appendChild(d); });
+      (L.lessons || []).slice(0, 7).forEach(function(l){ var li = el("li"); li.appendChild(el("time", null, when(l.at))); li.appendChild(el("span", null, l.text)); ms.appendChild(li); });
+      more.href = "lab.html#brain"; more.textContent = "Open the knowledge map";
+    } else {
+      var r = ROOMS[i], inf = info(r);
+      sh.style.setProperty("--c", r.color); h.lastChild.textContent = r.name;
+      $("shRole").textContent = r.role + (ACTIVE[r.key] ? " Working now." : "");
+      inf.kv.forEach(function(x){ var d = el("div"); d.appendChild(el("small", null, x[0])); d.appendChild(el("b", null, x[1])); kv.appendChild(d); });
+      if (!inf.msgs.length) ms.appendChild(el("li", null, "Nothing logged yet."));
+      inf.msgs.forEach(function(m){ var li = el("li"); li.appendChild(el("time", null, when(m[0]))); li.appendChild(el("span", null, m[1])); ms.appendChild(li); });
+      more.href = r.link[0]; more.textContent = r.link[1];
+    }
+    sh.classList.add("open"); $("shClose").focus({preventScroll: true});
+  }
+  $("shClose").onclick = function(){ $("sheet").classList.remove("open"); openIdx = null; };
+  document.addEventListener("keydown", function(e){ if (e.key === "Escape") $("shClose").onclick(); });
+
+  // ---------- data
+  var parts = location.pathname.split("/"), host = location.hostname.match(/^([^.]+)\.github\.io$/);
+  var slug = host ? host[1] + "/" + parts[1] : "mxmedits/trading-agent.2";
+  var base = "https://raw.githubusercontent.com/" + slug + "/main/docs/";
+  function load(url){ return fetch(url + "?t=" + Date.now(), {cache: "no-store"}).then(function(r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }); }
+  function refresh(){
+    return Promise.all([load(base + "lab.json").catch(function(){ return load("lab.json").catch(function(){ return null; }); }),
+                        load(base + "state.json").catch(function(){ return load("state.json").catch(function(){ return null; }); })])
+      .then(function(r){ LAB = r[0]; STATE = r[1]; try { apply(); if (openIdx != null) open(openIdx); } catch (e) { $("live").textContent = "Couldn't read the records (" + e.message + ")"; } });
+  }
+  if (hasGL){ try { build(); } catch (e) { hasGL = false; } }
+  if (!hasGL){ $("legend").textContent = "This browser can't draw the 3D office, so here are the desks."; }
+  refresh();
+  setInterval(refresh, 60000);
+  document.addEventListener("visibilitychange", function(){ if (!document.hidden) refresh(); });
+})();
+</script>
+</body>
+</html>

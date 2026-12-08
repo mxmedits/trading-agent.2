@@ -273,12 +273,16 @@ footer{font-size:12.5px;color:var(--muted);margin:22px 0 0}
 .subsw button.wait{opacity:.6}
 .sw-note{font-size:12.5px;color:var(--muted);margin-top:10px;min-height:1em}
 .connect{margin-top:12px;border-top:1px solid var(--grid);padding-top:12px;font-size:13px;color:var(--ink2)}
-.connect b{font-weight:600;color:var(--ink)}
-.connect ol{margin:6px 0 8px;padding-left:20px;color:var(--ink2)}
-.connect li{margin:2px 0}
-.connect .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-.connect input{flex:1 1 220px;min-width:0;font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--ring);border-radius:8px;background:var(--surface);color:var(--ink)}
-.connect button{font:inherit;font-size:13.5px;font-weight:600;padding:8px 14px;border-radius:8px;border:1px solid var(--ring);background:var(--surface);color:var(--ink);cursor:pointer}
+.connect .ph-me{line-height:1.5}
+.connect .ph-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}
+.connect .ph-name{display:flex;flex-direction:column;min-width:0}
+.connect .ph-name span{font-weight:600;color:var(--ink)}
+.connect .ph-name small{color:var(--muted)}
+.connect .ph-row.ask .ph-name span{color:var(--agent)}
+.connect .ph-btns{display:flex;gap:6px;flex:none}
+.connect .closemsg{margin:8px 0 0;min-height:1em}
+.connect button{font:inherit;font-size:13.5px;font-weight:600;padding:6px 12px;border-radius:8px;border:1px solid var(--ring);background:var(--surface);color:var(--ink);cursor:pointer}
+.connect button:disabled{opacity:.6;cursor:default}
 .connect button.primary{background:var(--agent);border-color:var(--agent);color:#fff}
 .connect .ok{color:var(--ok);font-weight:600}
 
@@ -392,7 +396,7 @@ details.trade dd{margin:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhe
       <svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="7" fill="var(--agent)"/><path d="M5 17.5l4.5-5 3.5 3 7.5-8" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="20.5" cy="7.5" r="1.8" fill="#fff"/></svg>
       Trading agent
     </div>
-    <div class="toplinks"><a class="tolink" href="charts.html">Strategy charts</a>
+    <div class="toplinks"><a class="tolink" href="office.html">The office</a><a class="tolink" href="lab.html">Strategy lab</a><a class="tolink" href="charts.html">Strategy charts</a>
     <div class="live" id="live"><span class="dot" id="dot"></span><span id="liveText">Loading the agent's records</span></div></div>
   </div>
   <div class="chips" id="chips"></div>
@@ -428,7 +432,7 @@ details.trade dd{margin:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhe
     <p class="sub">Switch any of them on or off · each must beat buy-and-hold in its test to trade the account</p>
     <div class="sw-rows" id="swRows"><p class="empty">Loading.</p></div>
     <p class="sw-note" id="swMsg" role="status"></p>
-    <div class="connect" id="ghConnect"></div>
+    <div class="connect" id="phones"></div>
   </section>
 
   <section class="panel c12" id="botsPanel" aria-labelledby="hBots">
@@ -1260,30 +1264,40 @@ details.trade dd{margin:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhe
   $("more").addEventListener("click", function(){ FL.shown += 30; drawFloor(); });
 
   // ---------- trade levels (entry, stop, take profit) and closing a trade from the page
-  var CL_PEND = "closePending";
+  // A tap signs the command on this device and sends it straight to the agent (actions.js). No GitHub.
+  var CL_PEND = "closeSent";
   function clPending(){ try { return JSON.parse(localStorage.getItem(CL_PEND) || "{}"); } catch (e) { return {}; } }
   function clSet(o){ try { localStorage.setItem(CL_PEND, JSON.stringify(o)); } catch (e) {} }
+  var fastT = null;
+  function fastRefresh(){        // look for the agent's answer every 20 seconds for the next 5 minutes
+    clearInterval(fastT); var n = 0;
+    fastT = setInterval(function(){ if (++n > 15) clearInterval(fastT); refresh(); }, 20000);
+  }
   function closeButton(id, label, stillOpen){
-    var pend = clPending();
-    if (pend[id] && (!stillOpen || Date.now() - pend[id] > 45 * 60000)){ delete pend[id]; clSet(pend); }
+    var pend = clPending(), p = pend[id], res = p && AgentActions.result(STATE, p.nonce);
+    var queued = res && /next open/.test(res);
+    if (p && (!stillOpen || Date.now() - p.at > (queued ? 4 * 86400000 : 30 * 60000) || (res && !queued))){ delete pend[id]; clSet(pend); p = null; }
     var wrap = el("span", "closewrap"), b = el("button", "closebtn"), msg = el("span", "closemsg"); b.type = "button";
     wrap.appendChild(b); wrap.appendChild(msg);
-    if (pend[id]){ b.textContent = "Closing…"; b.disabled = true; msg.textContent = "Waiting for the agent's next check"; return wrap; }
+    if (p){
+      b.textContent = queued ? "Sells at the open" : "Closing…"; b.disabled = true;
+      msg.textContent = queued ? "The agent: " + res + "." : "Sent. The agent closes it in a minute or two.";
+      return wrap;
+    }
+    if (res && stillOpen) msg.textContent = "The agent: " + res + ".";
     b.textContent = "Close trade"; b.setAttribute("aria-label", "Close " + label);
     var armed = false, timer;
     b.onclick = function(){
       if (!armed){ armed = true; b.classList.add("arm"); b.textContent = "Tap again to close " + label; timer = setTimeout(function(){ armed = false; b.classList.remove("arm"); b.textContent = "Close trade"; }, 5000); return; }
       clearTimeout(timer); armed = false;
       b.disabled = true; b.classList.remove("arm"); b.textContent = "Sending…";
-      AgentActions.send("Close " + label + " [" + id + "]", "close: " + id +
-        "\n\nSent from the agent's page. The agent closes it at its next check at the market price, or at the next open if that market is closed, then replies here.")
-        .then(function(r){
-          if (!r.ok){ b.disabled = false; b.textContent = "Close trade"; msg.textContent = r.message; return; }
-          var all = clPending(); all[id] = Date.now(); clSet(all);
-          b.textContent = "Closing…";
-          msg.textContent = r.via === "api" ? (r.fast ? "Sent. The agent closes it within about a minute" : "Sent. The agent closes it at its next check") + " (stocks wait for the open if their market is closed)."
-                                           : "GitHub opened with the close filled in: tap Submit there. Connect GitHub under Strategies to close in one tap.";
-        });
+      AgentActions.send(STATE, "close", id, "").then(function(r){
+        if (!r.ok){ b.disabled = false; b.textContent = "Close trade"; msg.textContent = r.message; if (r.approve) showPhones(); return; }
+        var all = clPending(); all[id] = {at: Date.now(), nonce: r.nonce}; clSet(all);
+        b.textContent = "Closing…";
+        msg.textContent = (r.first ? "This device is now paired with the agent. " : "") + "Sent. The agent closes it in a minute or two, at the market price (stocks wait for the open if their market is closed).";
+        fastRefresh(); if (r.first) showPhones();
+      });
     };
     return wrap;
   }
@@ -1333,58 +1347,78 @@ details.trade dd{margin:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhe
     return box;
   }
 
-  // ---------- connect GitHub on this device for one-tap closes and switches
-  function showConnect(){
-    var box = $("ghConnect"); if (!box) return;
-    clear(box);
-    if (AgentActions.token()){
-      var t = el("div"); t.appendChild(el("span", "ok", "✓ One-tap closes and switches are on for this device. "));
-      var off = el("button", null, "Disconnect"); off.type = "button"; off.onclick = function(){ AgentActions.save(""); showConnect(); };
-      t.appendChild(off); box.appendChild(t); return;
-    }
-    box.appendChild(el("b", null, "Close trades and flip switches in one tap"));
-    box.appendChild(el("div", null, "Without this, each tap opens GitHub and you tap Submit there. To skip that, give this page a GitHub key that can only open issues and start the agent:"));
-    var ol = el("ol");
-    var li1 = el("li"), a = el("a", null, "Open GitHub's new fine-grained token page"); a.href = "https://github.com/settings/personal-access-tokens/new"; a.target = "_blank"; a.rel = "noopener"; li1.appendChild(a); ol.appendChild(li1);
-    ol.appendChild(el("li", null, "Name it \"agent page\", expiry 90 days. Repository access: Only select repositories → " + AgentActions.slug().split("/")[1] + "."));
-    ol.appendChild(el("li", null, "Permissions: Issues → Read and write, Actions → Read and write. Nothing else."));
-    ol.appendChild(el("li", null, "Generate, copy it, paste it below. It stays on this device only and is sent only to GitHub."));
-    box.appendChild(ol);
-    var row = el("div", "row"), inp = el("input"); inp.type = "password"; inp.placeholder = "github_pat_…"; inp.autocomplete = "off"; inp.setAttribute("aria-label", "GitHub token");
-    var go = el("button", "primary", "Save"); go.type = "button";
-    var msg = el("div", "closemsg"); msg.setAttribute("role", "status");
-    go.onclick = function(){
-      var t = inp.value.trim(); if (!t){ msg.textContent = "Paste the token first."; return; }
-      go.disabled = true; msg.textContent = "Checking with GitHub…";
-      AgentActions.check(t).then(function(r){
-        go.disabled = false;
-        if (!r.ok){ msg.textContent = r.message; return; }
-        AgentActions.save(t); showConnect();
+  // ---------- devices allowed to send closes and switches
+  function shortDay(s){ var d = new Date(String(s).replace(/Z?$/, "Z")); return isNaN(d) ? "" : d.toLocaleDateString("en-US", {month: "short", day: "numeric"}); }
+  function devAction(b, kind, target, done){
+    b.disabled = true;
+    AgentActions.send(STATE, kind, target, "").then(function(r){
+      if (!r.ok){ b.disabled = false; $("phMsg").textContent = r.message; return; }
+      b.textContent = done; $("phMsg").textContent = "Sent. The agent updates this in a minute or two."; fastRefresh();
+    });
+  }
+  function showPhones(){
+    var box = $("phones"); if (!box || !window.AgentActions || !STATE) return;
+    var c = STATE.commands || {};
+    if (!c.topic){ clear(box); box.appendChild(el("div", null, "Closing trades and switching from this page turns on at the agent's next check, in a few minutes.")); return; }
+    AgentActions.status(STATE).then(function(st){
+      clear(box);
+      var me = el("div", "ph-me");
+      if (st.paired) { me.appendChild(el("span", "ok", "✓ This device is paired. ")); me.appendChild(document.createTextNode("Closes and switches act in a minute or two. Nothing opens GitHub.")); }
+      else if (st.waiting) me.appendChild(document.createTextNode("This device asked to pair. Approve it on your paired device, below on that device's page."));
+      else if (Date.now() - AgentActions.pairSentAt() < 30 * 60000) me.appendChild(document.createTextNode("Pairing this device. The agent confirms in a minute or two."));
+      else if (!st.others.length) me.appendChild(document.createTextNode("This device pairs itself with the agent the first time you close a trade or flip a switch, then everything acts in one tap."));
+      else {
+        me.appendChild(document.createTextNode("This device isn't paired. "));
+        var ask = el("button", null, "Ask to pair"); ask.type = "button";
+        ask.onclick = function(){ ask.disabled = true; AgentActions.send(STATE, "pair").then(function(r){ $("phMsg").textContent = r.ok ? "Asked. Approve it on your paired device." : r.message; showPhones(); fastRefresh(); }); };
+        me.appendChild(ask);
+      }
+      box.appendChild(me);
+      var mine = st.device.id;
+      st.others.forEach(function(d){
+        var row = el("div", "ph-row"), nm = el("div", "ph-name"), bt = el("div", "ph-btns");
+        nm.appendChild(el("span", null, d.name + (d.id === mine ? " (this device)" : ""))); nm.appendChild(el("small", null, "paired " + shortDay(d.added)));
+        row.appendChild(nm); row.appendChild(bt);
+        if (st.paired){
+          var rm = el("button", null, "Remove"), armed = false; rm.type = "button";
+          rm.onclick = function(){ if (!armed){ armed = true; rm.textContent = "Tap again to remove"; setTimeout(function(){ if (!rm.disabled){ armed = false; rm.textContent = "Remove"; } }, 5000); return; } devAction(rm, "forget", d.id, "Removing…"); };
+          bt.appendChild(rm);
+        }
+        box.appendChild(row);
       });
-    };
-    row.appendChild(inp); row.appendChild(go); box.appendChild(row); box.appendChild(msg);
+      st.pending.forEach(function(d){
+        var row = el("div", "ph-row ask"), nm = el("div", "ph-name"), bt = el("div", "ph-btns");
+        nm.appendChild(el("span", null, d.name + (d.id === mine ? " (this device)" : "") + " wants to pair")); nm.appendChild(el("small", null, "asked " + shortDay(d.asked)));
+        row.appendChild(nm); row.appendChild(bt);
+        if (st.paired){
+          var ok = el("button", "primary", "Approve"); ok.type = "button"; ok.onclick = function(){ devAction(ok, "approve", d.id, "Approving…"); };
+          var no = el("button", null, "Decline"); no.type = "button"; no.onclick = function(){ devAction(no, "forget", d.id, "Declining…"); };
+          bt.appendChild(ok); bt.appendChild(no);
+        }
+        box.appendChild(row);
+      });
+      var m = el("p", "closemsg"); m.id = "phMsg"; m.setAttribute("role", "status"); box.appendChild(m);
+    });
   }
 
   // ---------- strategy switches
   var SW_PEND = "swPending";
   function swPending(){ try { return JSON.parse(localStorage.getItem(SW_PEND) || "{}"); } catch (e) { return {}; } }
   function swSetPending(o){ try { localStorage.setItem(SW_PEND, JSON.stringify(o)); } catch (e) {} }
-  var SW_NAMES = {daily: "Daily setups", rsi5: "RSI(5) pullback", bots: "Intraday bots",
+  var SW_NAMES = {daily: "Daily setups", rsi5: "RSI(5) pullback", bots: "Intraday bots", labacct: "Strategy lab on the account",
     "setup:breakout": "Breakout", "setup:pullback": "Pullback", "setup:news": "News", "setup:earnings": "Earnings",
     "setup:breakdown": "Breakdown (short)", "setup:rally_short": "Failed rally (short)", "setup:news_short": "Bad news (short)", "setup:earnings_short": "Weak earnings (short)",
     "bot:options": "Options", "bot:stocks": "Stocks", "bot:etfs": "ETFs", "bot:futures": "Futures", "bot:commodities": "Commodities", "bot:crypto": "Crypto"};
-  function swSlug(){ var parts = location.pathname.split("/"), host = location.hostname.match(/^([^.]+)\.github\.io$/); return host ? host[1] + "/" + parts[1] : "mxmedits/trading-agent.2"; }
   function swFlip(key, now){
     var want = !now, name = SW_NAMES[key] || key;
     var pend = swPending(); pend[key] = {want: want, at: Date.now()}; swSetPending(pend);
     showSwitches(STATE);
-    AgentActions.send("Turn " + (want ? "on" : "off") + " " + name + " [" + key + "]",
-      "switch: " + key + "=" + (want ? "on" : "off") + "\n\nSent from the agent's page. The agent applies this at its next check, replies and closes the issue.")
-      .then(function(r){
-        var note = $("swMsg");
-        if (!r.ok){ var all = swPending(); delete all[key]; swSetPending(all); showSwitches(STATE); if (note) note.textContent = r.message; return; }
-        if (note) note.textContent = r.via === "api" ? name + ": sent. The agent applies it " + (r.fast ? "within about a minute." : "at its next check.") : "GitHub opened with the change filled in: tap Submit there.";
-      });
+    AgentActions.send(STATE, "switch", key, want ? "on" : "off").then(function(r){
+      var note = $("swMsg");
+      if (!r.ok){ var all = swPending(); delete all[key]; swSetPending(all); showSwitches(STATE); if (note) note.textContent = r.message; if (r.approve) showPhones(); return; }
+      if (note) note.textContent = (r.first ? "This device is now paired with the agent. " : "") + name + " " + (want ? "on" : "off") + ": sent. The agent applies it in a minute or two.";
+      fastRefresh(); if (r.first) showPhones();
+    });
   }
   function swState(st, key){
     var cur = ((st.settings || {})[key]);
@@ -1405,7 +1439,7 @@ details.trade dd{margin:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhe
     var box = $("swRows"); if (!box) return;
     var ss = st.strategyStatus || {};
     clear(box);
-    [["rsi5", null], ["daily", "setup:"], ["bots", "bot:"]].forEach(function(spec){
+    [["rsi5", null], ["labacct", null], ["daily", "setup:"], ["bots", "bot:"]].forEach(function(spec){
       var key = spec[0], r = ss[key]; if (!r) return;
       var sw = swState(st, key);
       var row = el("div", "sw-row" + (sw.on ? "" : " off"));
@@ -1428,7 +1462,8 @@ details.trade dd{margin:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhe
         vd.appendChild(document.createTextNode(extra)); row.appendChild(vd);
         if (test.recent && test.recent.result != null) row.appendChild(el("div", "verdict", "Since " + String(test.recent.from).slice(0, 4) + ": " + (test.recent.result >= 0 ? "+" : "") + test.recent.result + "% a year vs the S&P's " + (test.recent.bench >= 0 ? "+" : "") + test.recent.bench + "%"));
       } else {
-        row.appendChild(el("div", "verdict", "The comparison with buy-and-hold appears after its next test."));
+        row.appendChild(el("div", "verdict", r.note || "The comparison with buy-and-hold appears after its next test."));
+        if (key === "labacct"){ var la = el("a", null, "Open the strategy lab"); la.href = "lab.html#survivors"; var vd2 = el("div", "verdict"); vd2.appendChild(la); row.appendChild(vd2); }
       }
       var lv = r.live || {}, bits = [];
       if (key === "bots"){
@@ -1742,7 +1777,7 @@ details.trade dd{margin:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhe
     BOTS.animate = firstPaint; showBots(st); BOTS.animate = false;
     showStrategy(st);
     showSwitches(st);
-    showConnect();
+    showPhones();
     showMoney(st, f);
     showRisk(st, f);
     showReal(st.live);
