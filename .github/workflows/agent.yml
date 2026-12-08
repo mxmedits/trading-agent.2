@@ -72,6 +72,20 @@ jobs:
       group: agent-next
       cancel-in-progress: true
     steps:
+      - name: Start the strategy lab when its last run is over an hour old
+        # GitHub's own hourly timer doesn't fire for this repository, so the agent's chain keeps the lab going.
+        run: |
+          busy=$(gh run list --repo "$GH_REPO" --workflow lab.yml --limit 1 --json status --jq '.[0].status' 2>/dev/null || echo "")
+          if [ "$busy" = "queued" ] || [ "$busy" = "in_progress" ]; then echo "The lab is already running"; exit 0; fi
+          upd=$(gh api -H "Accept: application/vnd.github.raw" "repos/$GH_REPO/contents/docs/lab.json" 2>/dev/null | python3 -c "import json,sys; print(json.load(sys.stdin).get('updated') or '')" 2>/dev/null || echo "")
+          if python3 -c "import sys, datetime as d; u=sys.argv[1]; sys.exit(0 if not u or (d.datetime.now(d.timezone.utc)-d.datetime.fromisoformat(u.replace('Z','+00:00'))).total_seconds() > 3300 else 1)" "$upd"; then
+            echo "Starting the lab (last run: ${upd:-never})"; gh workflow run lab.yml --repo "$GH_REPO" --ref main || true
+          else
+            echo "The lab ran at $upd"
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
       - name: Wait for the next check time (or a command from your page), then queue the next run
         run: |
           python3 - <<'PY'
