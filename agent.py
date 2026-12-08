@@ -1563,6 +1563,57 @@ class Run:
         switches.settings(self.s)[key] = bool(on)
         return "%s is now %s" % (switches.NAMES[key], "on" if on else "off")
 
+    # ---------------------------------------------------------- the website and the other workflows
+    @addon(None)
+    def site_health(self):
+        """Every 20 minutes: is GitHub Pages publishing the page, and are the lab and research workflows running?
+        Saves what it sees in state["siteHealth"] (read only), and asks GitHub for a fresh Pages build when the
+        published site is more than an hour old."""
+        repo, token = os.environ.get("AGENT_GITHUB_REPO"), os.environ.get("AGENT_GITHUB_TOKEN")
+        if not repo or not token or self.replay_now:
+            return
+        sh = self.s.get("siteHealth") or {}
+        if sh.get("at") and (self.now - parse_iso(sh["at"])).total_seconds() < 20 * 60:
+            return
+        h = {"Authorization": "Bearer " + token, "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28",
+             "User-Agent": "trading-agent"}
+        api = "https://api.github.com/repos/" + repo
+
+        def get(path):
+            try:
+                st, b = http(api + path, h, tries=1, timeout=20)
+                return st, (json.loads(b) if b else None)
+            except (ConnectionError, ValueError) as e:
+                return 0, {"error": str(e)}
+        out = {"at": iso(self.now)}
+        st, pg = get("/pages")
+        out["pages"] = {k: (pg or {}).get(k) for k in ("status", "build_type", "html_url", "source")} if st == 200 else {"http": st, "body": str(pg)[:300]}
+        st, lb = get("/pages/builds/latest")
+        out["latestBuild"] = {"status": (lb or {}).get("status"), "error": ((lb or {}).get("error") or {}).get("message"),
+                              "commit": ((lb or {}).get("commit") or "")[:7], "created": (lb or {}).get("created_at"),
+                              "updated": (lb or {}).get("updated_at")} if st == 200 else {"http": st, "body": str(lb)[:300]}
+        st, rr = get("/actions/runs?per_page=40")
+        runs = ((rr or {}).get("workflow_runs") or []) if st == 200 else []
+        out["runs"] = [{"name": r["name"], "event": r["event"], "status": r["status"], "conclusion": r.get("conclusion"),
+                        "created": r["created_at"], "sha": r["head_sha"][:7]} for r in runs]
+        if st != 200:
+            out["runsError"] = {"http": st, "body": str(rr)[:300]}
+        built = out["latestBuild"].get("updated") or out["latestBuild"].get("created")
+        behind = out["latestBuild"].get("status") in ("errored", None) or not built or \
+            (self.now - parse_iso(built.replace("Z", ""))).total_seconds() > 3600
+        last_req = sh.get("requestedAt")
+        out["requestedAt"] = last_req
+        if behind and (not last_req or (self.now - parse_iso(last_req)).total_seconds() > 3600):
+            try:
+                stq, bq = http(api + "/pages/builds", h, data=b"", method="POST", tries=1, timeout=20)
+            except ConnectionError as e:
+                stq, bq = 0, str(e).encode()
+            out["requested"] = {"http": stq, "body": (bq or b"")[:200].decode("utf-8", "replace")}
+            out["requestedAt"] = iso(self.now)
+        self.s["siteHealth"] = out
+        log("Site health: pages %s, latest build %s %s" % (out["pages"].get("status") or out["pages"].get("http"),
+            out["latestBuild"].get("status") or out["latestBuild"].get("http"), out["latestBuild"].get("error") or ""))
+
     # ---------------------------------------------------------- strategy lab: proven bots trade the account
     def lab_file(self):
         try:
@@ -2797,6 +2848,7 @@ class Run:
         self.strategy_status()
         self.strategy_trade()
         self.lab_account()
+        self.site_health()
         self.charts_refresh()
         if self.type == "OPEN":
             self.floor_meeting("open")
