@@ -136,7 +136,8 @@ def _fmt(v):
 
 def _head(p, side):
     setup = p.get("setup")
-    return {"strategy": "rsi5" if setup == strategies.KEY else "daily", "strategyName": STRATEGY_NAMES.get(setup, setup or ""),
+    return {"strategy": "rsi5" if setup == strategies.KEY else "lab" if setup == "lab" else "daily",
+            "strategyName": ("Strategy lab: " + p["labName"]) if setup == "lab" and p.get("labName") else STRATEGY_NAMES.get(setup, setup or ""),
             "setup": setup, "sym": p.get("underlying") or p["symbol"], "symbol": p["symbol"], "kind": p["kind"], "side": side,
             "opened": p.get("entryTime") or p["entryDate"], "status": "open", "entryPrice": p.get("entryPrice"),
             "units": p.get("units"), "thesis": p.get("thesis"), "pid": p.get("pid"), "passedRules": p.get("passed") or []}

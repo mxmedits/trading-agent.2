@@ -89,8 +89,7 @@ section{margin-top:30px}
 .die.soft .tr span{background:var(--flag)}
 
 /* agents board */
-.agents{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-@media (max-width:860px){.agents{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.agents{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
 .agent{background:var(--surface);border:1px solid var(--ring);border-radius:12px;padding:13px 14px}
 .agent .who{display:flex;align-items:center;gap:9px;margin-bottom:6px}
 .agent .ic{width:26px;height:26px;border-radius:7px;background:var(--agent-wash);color:var(--agent);display:grid;place-items:center;font-weight:600;font-size:13px}
@@ -147,13 +146,43 @@ th{color:var(--muted);font-weight:500}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
 @media (max-width:860px){.two{grid-template-columns:1fr}}
 .note{font-size:12.5px;color:var(--muted);margin-top:24px;max-width:80ch}
+.toplinks{display:flex;gap:8px;flex-wrap:wrap}
+.mood{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.4fr);gap:18px}
+@media (max-width:820px){.mood{grid-template-columns:1fr}}
+.regime{font-size:34px;font-weight:600;letter-spacing:-.01em;line-height:1.05}
+.regime.good{color:var(--pass)} .regime.mid{color:var(--flag)} .regime.bad{color:var(--kill)}
+.score{font-family:var(--mono);color:var(--muted);font-size:14px;margin-top:4px}
+.strip{display:flex;gap:2px;margin-top:14px;flex-wrap:wrap}
+.strip i{width:10px;height:18px;border-radius:2px;background:var(--grid)}
+.strip i.g{background:var(--pass)} .strip i.m{background:var(--flag)} .strip i.b{background:var(--kill)}
+.sigs{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
+.sig{border:1px solid var(--ring);border-radius:10px;padding:8px 10px;background:var(--raise)}
+.sig .t{display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:600}
+.chip{font-size:11.5px;font-weight:600;border-radius:999px;padding:0 8px}
+.chip.bullish{color:var(--pass);background:color-mix(in srgb,var(--pass) 14%,transparent)}
+.chip.bearish{color:var(--kill);background:color-mix(in srgb,var(--kill) 14%,transparent)}
+.chip.neutral{color:var(--muted);background:var(--grid)}
+.sig .v{font-family:var(--mono);font-size:12.5px;color:var(--ink2);margin-top:2px}
+.sig .w{font-size:12px;color:var(--muted)}
+.pf-line{font-size:14px;color:var(--ink2);margin:-4px 0 12px}
+.pf-line b{font-family:var(--mono);font-weight:500;color:var(--ink)}
+.proven{display:inline-block;font-size:12px;font-weight:600;color:var(--pass);margin-top:10px}
+.prog{font-size:12px;color:var(--muted);margin-top:10px}
+.prog .bar2{height:5px;background:var(--grid);border-radius:3px;margin-top:4px;overflow:hidden}
+.prog .bar2 span{display:block;height:100%;background:var(--agent)}
+.brainwrap{position:relative;background:var(--surface);border:1px solid var(--ring);border-radius:14px;overflow:hidden}
+#brainCv{display:block;width:100%;touch-action:none;cursor:grab}
+.blegend{display:flex;flex-wrap:wrap;gap:6px 14px;padding:10px 14px;font-size:12.5px;color:var(--ink2);border-top:1px solid var(--ring)}
+.blegend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.bdetail{padding:10px 14px 14px;font-size:13.5px;color:var(--ink2);border-top:1px solid var(--ring);min-height:3em}
+.bdetail b{color:var(--ink)}
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="top">
-    <a class="back" href="index.html">← Trading agent</a>
+    <div class="toplinks"><a class="back" href="index.html">← Trading agent</a><a class="back" href="office.html">The office</a></div>
     <div class="live"><span class="dot" id="dot"></span><span id="liveText">Loading the lab</span></div>
   </div>
   <h1>Strategy lab</h1>
@@ -179,6 +208,16 @@ th{color:var(--muted);font-weight:500}
     </div>
   </div>
 
+  <section id="mood">
+    <h2>Market mood</h2>
+    <p class="sub">Checked every morning before the open. When the mood is Stress, lab strategies open no new trades on the account.</p>
+    <div class="panel mood">
+      <div><div class="regime" id="regime">–</div><div class="score" id="moodScore"></div><p class="sub" id="moodLine" style="margin:8px 0 0"></p>
+        <div class="strip" id="moodStrip" aria-label="Mood over recent days"></div><p class="sub" style="margin:6px 0 0;font-size:12px">Each bar is one morning: green calm, amber mixed, red stressed.</p></div>
+      <div class="sigs" id="sigs"></div>
+    </div>
+  </section>
+
   <section>
     <h2>The agents</h2>
     <p class="sub" id="researchLine"></p>
@@ -189,7 +228,14 @@ th{color:var(--muted);font-weight:500}
   <section>
     <h2>Survivors and their bots</h2>
     <p class="sub">Each passed all eight tests. Its bot buys at the next open after a signal, pays the same costs as the backtest and never touches your account. A bot that loses badly over its first 20 live trades is retired.</p>
+    <p class="pf-line" id="pfLine"></p>
     <div class="cards" id="survivors"></div>
+  </section>
+
+  <section id="brain">
+    <h2>The brain</h2>
+    <p class="sub">Everything the lab knows in one map: the markets, the building blocks, the tests, every survivor, the near misses and the lessons. Lines show what was tried together; thicker means more tests. Drag to move, pinch or scroll to zoom, tap a dot.</p>
+    <div class="brainwrap"><canvas id="brainCv"></canvas><div class="blegend" id="blegend"></div><div class="bdetail" id="bdetail" role="status">Tap a dot to see what it is.</div></div>
   </section>
 
   <div class="two">
@@ -251,11 +297,12 @@ th{color:var(--muted);font-weight:500}
       m.textContent = (r.first ? "This device is now paired with the agent. " : "") + label + (want ? " on" : " off") + ": sent. It applies at the lab's next hourly run.";
     });
   }
-  function toggle(key, label, msgId){
-    var sw = swOn(key), b = el("button", "tog" + (sw.wait ? " wait" : "")); b.type = "button";
+  function toggle(key, label, msgId, words){
+    words = words || ["On", "Off"];
+    var sw = swOn(key), b = el("button", "tog" + (sw.wait ? " wait" : "")); b.type = "button"; b.style.marginRight = "14px";
     b.setAttribute("role", "switch"); b.setAttribute("aria-checked", sw.on);
     b.setAttribute("aria-label", (sw.on ? "Turn off " : "Turn on ") + label);
-    b.appendChild(el("i")); b.appendChild(el("span", null, sw.wait ? "Switching " + (sw.on ? "on" : "off") + "…" : (sw.on ? "Bot on" : "Bot off")));
+    b.appendChild(el("i")); b.appendChild(el("span", null, sw.wait ? "Switching " + (sw.on ? "on" : "off") + "…" : (sw.on ? words[0] : words[1])));
     b.onclick = function(){ flip(key, sw.on, $(msgId), label); };
     return b;
   }
@@ -297,7 +344,8 @@ th{color:var(--muted);font-weight:500}
       ["S", "Scout", "Proposes strategies from entry, filter and exit blocks it hasn't tried, steered by the lessons.", fmt(a.scout ? a.scout.done : 0) + " ideas", a.scout],
       ["B", "Backtester", "Tests each one on its market basket since each symbol's first day, with costs and a stop.", fmt(a.backtester ? a.backtester.done : 0) + " backtests", a.backtester],
       ["C", "Critic", "Tries to kill every strategy with eight tests, and keeps watching the survivors live.", fmt(f.dead) + " killed · " + fmt(f.flagged) + " flagged · " + fmt(f.passed) + " passed", a.critic],
-      ["F", "Forward tester", "Runs a bot with $10,000 of study money for every survivor.", trading + " bots trading · " + fmt(liveTrades) + " live trades", a.forward]
+      ["F", "Forward tester", "Runs a bot with $10,000 of study money for every survivor; proven bots may trade the account.", trading + " bots trading · " + fmt(liveTrades) + " live trades", a.forward],
+      ["M", "Market mood", "Checks trends, fear, credit, breadth, the dollar, rates, bitcoin and gold every morning.", (LAB.mood ? LAB.mood.regime + " (" + (LAB.mood.score > 0 ? "+" : "") + LAB.mood.score + ")" : "first check soon"), a.mood]
     ];
     var box = clear($("agents"));
     rows.forEach(function(r){
@@ -330,7 +378,13 @@ th{color:var(--muted);font-weight:500}
   }
 
   function survivors(){
-    var box = clear($("survivors")), bots = {};
+    var box = clear($("survivors")), bots = {}, pf = LAB.portfolio || {};
+    var pl = clear($("pfLine"));
+    if (pf.bots){
+      var r = pf.equity / pf.start - 1;
+      pl.appendChild(document.createTextNode("All " + pf.bots + " bots together: "));
+      pl.appendChild(el("b", null, money(pf.equity))); pl.appendChild(document.createTextNode(" of " + money(pf.start) + " (" + pct(r) + ") · " + fmt(pf.trades) + " live trades · " + fmt(pf.open) + " open · " + fmt(((LAB.account || {}).proven || []).length) + " proven"));
+    }
     (LAB.bots || []).forEach(function(b){ bots[b.id] = b; });
     if (!(LAB.passed || []).length){ box.appendChild(el("p", "empty", "No survivors yet. Most strategies die; the ones that pass every test appear here with their bots.")); return; }
     LAB.passed.forEach(function(p){
@@ -379,9 +433,19 @@ th{color:var(--muted);font-weight:500}
           b.trades.slice(0, 5).forEach(function(tq){ var li = el("li"); li.appendChild(el("span", null, tq.sym + " " + tq.in + " → " + tq.out)); li.appendChild(el("span", "num " + (tq.ret >= 0 ? "up" : "down"), pct(tq.ret))); ul3.appendChild(li); });
           right.appendChild(ul3);
         }
+        var rules = (LAB.account || {}).rules || {trades: 30, pf: 1.2};
+        if (b.proven){
+          right.appendChild(el("div", "proven", "✓ Proven live " + when(b.proven) + ": may trade the account"));
+        } else if (b.status === "trading"){
+          var pr = el("div", "prog"), have = Math.min(b.n || 0, rules.trades);
+          pr.appendChild(document.createTextNode("To trade the account: " + rules.trades + " live trades with a profit factor of " + rules.pf + " or better, in profit (" + (b.n || 0) + " of " + rules.trades + ")"));
+          var b2 = el("div", "bar2"), sp2 = el("span"); sp2.style.width = (have / rules.trades * 100) + "%"; b2.appendChild(sp2); pr.appendChild(b2); right.appendChild(pr);
+        }
         if (b.status === "trading"){
           var sw = el("div"); sw.style.marginTop = "10px"; var mid = "msg-" + b.id;
-          sw.appendChild(toggle("lab:" + b.id, "Bot " + b.id, mid)); var m = el("div", "msg"); m.id = mid; m.setAttribute("role", "status"); sw.appendChild(m);
+          sw.appendChild(toggle("lab:" + b.id, "Bot " + b.id, mid, ["Bot on", "Bot off"]));
+          if (b.proven) sw.appendChild(toggle("labacct:" + b.id, "Account trading for " + b.id, mid, ["On the account", "Off the account"]));
+          var m = el("div", "msg"); m.id = mid; m.setAttribute("role", "status"); sw.appendChild(m);
           right.appendChild(sw);
         }
       } else {
@@ -412,10 +476,126 @@ th{color:var(--muted);font-weight:500}
     });
   }
 
+  function mood(){
+    var m = LAB.mood; if (!m){ $("regime").textContent = "Not checked yet"; return; }
+    var cls = /Risk-on|Calm/.test(m.regime) ? "good" : /Thin ice/.test(m.regime) ? "mid" : "bad";
+    $("regime").className = "regime " + cls; $("regime").textContent = m.regime;
+    $("moodScore").textContent = "Score " + (m.score > 0 ? "+" : "") + m.score + " · checked " + when(m.at);
+    $("moodLine").textContent = m.line || "";
+    var st = clear($("moodStrip"));
+    (m.history || []).slice(-60).forEach(function(h){ var i = el("i", h[1] >= 1 ? "g" : h[1] >= -1 ? "m" : "b"); i.title = h[0] + ": " + h[2] + " (" + h[1] + ")"; st.appendChild(i); });
+    var sg = clear($("sigs"));
+    (m.signals || []).forEach(function(x){
+      var c = el("div", "sig"), t = el("div", "t"); t.appendChild(el("span", null, x.name)); t.appendChild(el("span", "chip " + x.reading, x.reading));
+      c.appendChild(t); c.appendChild(el("div", "v", x.value)); c.appendChild(el("div", "w", x.why)); sg.appendChild(c);
+    });
+  }
+
+  // ---------- the brain: a force-directed map drawn on a canvas
+  var BR = {nodes: [], links: [], view: {x: 0, y: 0, k: 1}, sel: null, built: null};
+  var TYPES = [["market", "Markets", "#3ab0ff"], ["entry", "Entry blocks", "#8b7bff"], ["exit", "Exit blocks", "#2bb8ab"], ["test", "Critic's tests", "#e5484d"],
+               ["survivor", "Survivors", "#1faa5a"], ["flagged", "Near misses", "#e0a320"], ["lesson", "Lessons", "#e87ba4"]];
+  var TCOL = {}; TYPES.forEach(function(t){ TCOL[t[0]] = t[2]; });
+  function buildBrain(){
+    var nodes = [], links = [], idx = {};
+    function N(id, type, label, size, info){ if (idx[id] != null) return idx[id]; idx[id] = nodes.length; nodes.push({id: id, type: type, label: label, r: size, info: info || "", x: (Math.random() - .5) * 400, y: (Math.random() - .5) * 400, vx: 0, vy: 0}); return idx[id]; }
+    function Lk(a, b, w){ if (a == null || b == null) return; links.push({a: a, b: b, w: w || 1}); }
+    var groups = LAB.groups || {}, bl = LAB.blocks || {entries: {}, exits: {}}, fam = LAB.families || {};
+    var gt = {}, et = {}, xt = {}, ge = {}, gx = {};
+    Object.keys(fam).forEach(function(k){ var p = k.split("|"), t = fam[k][0], good = fam[k][1] + fam[k][2];
+      gt[p[0]] = (gt[p[0]] || 0) + t; et[p[1]] = (et[p[1]] || 0) + t; xt[p[2]] = (xt[p[2]] || 0) + t;
+      ge[p[0] + "|" + p[1]] = (ge[p[0] + "|" + p[1]] || 0) + t; gx[p[0] + "|" + p[2]] = (gx[p[0] + "|" + p[2]] || 0) + t; });
+    Object.keys(groups).forEach(function(g){ N("g:" + g, "market", groups[g].name, 11 + Math.sqrt(gt[g] || 0) / 3, groups[g].name + ": " + fmt(gt[g] || 0) + " strategies tested on " + (groups[g].symbols || []).join(", ")); });
+    Object.keys(bl.entries || {}).forEach(function(e){ N("e:" + e, "entry", bl.entries[e], 7 + Math.sqrt(et[e] || 0) / 4, "Entry: buy on " + bl.entries[e] + " (" + fmt(et[e] || 0) + " tests)"); });
+    Object.keys(bl.exits || {}).forEach(function(x){ N("x:" + x, "exit", bl.exits[x], 7 + Math.sqrt(xt[x] || 0) / 4, "Exit: sell on " + bl.exits[x] + " (" + fmt(xt[x] || 0) + " tests)"); });
+    (LAB.tests || []).forEach(function(t){ var n = (LAB.deaths || {})[t.key] || 0; N("t:" + t.key, "test", t.name, 6 + Math.sqrt(n) / 2.5, t.name + ": " + fmt(n) + " strategies died here, " + fmt((LAB.flags || {})[t.key] || 0) + " flagged"); });
+    Object.keys(ge).forEach(function(k){ var p = k.split("|"); Lk(idx["g:" + p[0]], idx["e:" + p[1]], ge[k]); });
+    Object.keys(gx).forEach(function(k){ var p = k.split("|"); Lk(idx["g:" + p[0]], idx["x:" + p[1]], gx[k]); });
+    function famLinks(i, spec){ if (!spec) return; Lk(i, idx["g:" + spec.g], 3); Lk(i, idx["e:" + spec.e[0]], 3); Lk(i, idx["x:" + spec.x[0]], 3); }
+    (LAB.passed || []).forEach(function(p){ var i = N("s:" + p.id, "survivor", p.name, 7, "<b>" + p.name + "</b> (" + p.group_name + ", " + p.id + "): " + (p.rules || []).join("; ")); famLinks(i, p.spec); });
+    (LAB.flagged || []).slice(0, 40).forEach(function(f){ var i = N("f:" + f.id, "flagged", f.name, 3.5, "Near miss: " + f.name + " (" + f.group_name + "), flagged because " + ((LAB.tests || []).filter(function(t){ return t.key === f.cause; })[0] || {name: f.cause}).name.toLowerCase()); famLinks(i, f.spec); Lk(i, idx["t:" + f.cause], 1); });
+    (LAB.lessons || []).slice(0, 40).forEach(function(l, j){ var i = N("l:" + j, "lesson", "Lesson", 4.5, "Lesson (" + when(l.at) + "): " + l.text); if (l.family){ var p = l.family.split("|"); Lk(i, idx["g:" + p[0]], 2); Lk(i, idx["e:" + p[1]], 2); Lk(i, idx["x:" + p[2]], 2); } });
+    // pin the markets, building blocks and tests on rings; strategies and lessons settle between them
+    function ring(type, r, a0, a1){ var list = nodes.filter(function(n){ return n.type === type; });
+      list.forEach(function(n, i){ var a = a0 + (a1 - a0) * (list.length === 1 ? 0.5 : i / (list.length - 1)); n.x = r * Math.cos(a); n.y = r * Math.sin(a); n.fixed = true; }); }
+    ring("market", 150, -Math.PI / 2, Math.PI * 1.5 - Math.PI / 3);
+    ring("entry", 360, Math.PI * 1.08, Math.PI * 1.92);
+    ring("exit", 360, Math.PI * 0.12, Math.PI * 0.88);
+    ring("test", 470, Math.PI * 0.94, Math.PI * 0.94 + Math.PI * 2 * 7 / 8);
+    nodes.forEach(function(n){ if (!n.fixed){ var a = Math.random() * Math.PI * 2, r = 200 + Math.random() * 100; n.x = r * Math.cos(a); n.y = r * Math.sin(a); } });
+    // settle the layout
+    var maxW = Math.max.apply(null, links.map(function(l){ return l.w; }).concat([1]));
+    for (var it = 0; it < 320; it++){
+      var alpha = 1 - it / 320;
+      for (var i = 0; i < nodes.length; i++){ var a = nodes[i];
+        for (var j = i + 1; j < nodes.length; j++){ var b = nodes[j], dx = a.x - b.x, dy = a.y - b.y, d2 = dx * dx + dy * dy + 0.01, f = 900 / d2 * alpha, d = Math.sqrt(d2);
+          var fx = dx / d * f, fy = dy / d * f; a.vx += fx; a.vy += fy; b.vx -= fx; b.vy -= fy; } }
+      links.forEach(function(l){ var a = nodes[l.a], b = nodes[l.b], dx = b.x - a.x, dy = b.y - a.y, d = Math.sqrt(dx * dx + dy * dy) + 0.01;
+        var rest = 70;
+        var k = 0.02 * alpha * (0.4 + 0.6 * Math.min(1, l.w / maxW * 4)), f = (d - rest) * k, fx = dx / d * f, fy = dy / d * f;
+        a.vx += fx; a.vy += fy; b.vx -= fx; b.vy -= fy; });
+      nodes.forEach(function(n){ if (n.fixed){ n.vx = n.vy = 0; return; } n.vx -= n.x * 0.002 * alpha; n.vy -= n.y * 0.002 * alpha; n.x += Math.max(-30, Math.min(30, n.vx)); n.y += Math.max(-30, Math.min(30, n.vy)); n.vx *= 0.55; n.vy *= 0.55; });
+    }
+    BR.nodes = nodes; BR.links = links; BR.maxW = maxW;
+    var xs = nodes.map(function(n){ return n.x; }), ys = nodes.map(function(n){ return n.y; });
+    BR.bounds = [Math.min.apply(null, xs), Math.max.apply(null, xs), Math.min.apply(null, ys), Math.max.apply(null, ys)];
+  }
+  function fitBrain(){
+    var cv = $("brainCv"), w = cv.clientWidth, h = cv.clientHeight, b = BR.bounds; if (!b) return;
+    var k = Math.min(w / (b[1] - b[0] + 80), h / (b[3] - b[2] + 80));
+    BR.view = {k: k, x: w / 2 - (b[0] + b[1]) / 2 * k, y: h / 2 - (b[2] + b[3]) / 2 * k};
+  }
+  function drawBrain(){
+    var cv = $("brainCv"), dpr = Math.min(window.devicePixelRatio || 1, 2), w = cv.clientWidth, h = cv.clientHeight;
+    if (cv.width !== Math.round(w * dpr)){ cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    var g = cv.getContext("2d"), v = BR.view, css = getComputedStyle(document.documentElement);
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+    var ink = css.getPropertyValue("--ink").trim(), mut = css.getPropertyValue("--axis").trim();
+    function P(n){ return [v.x + n.x * v.k, v.y + n.y * v.k]; }
+    var sel = BR.sel, near = {};
+    if (sel != null){ near[sel] = 1; BR.links.forEach(function(l){ if (l.a === sel) near[l.b] = 1; if (l.b === sel) near[l.a] = 1; }); }
+    BR.links.forEach(function(l){ var a = P(BR.nodes[l.a]), b = P(BR.nodes[l.b]), on = sel != null && (l.a === sel || l.b === sel);
+      g.strokeStyle = on ? TCOL[BR.nodes[sel].type] : mut; g.globalAlpha = sel != null ? (on ? 0.85 : 0.08) : 0.35;
+      g.lineWidth = on ? 1.6 : 0.6 + 2.2 * Math.min(1, l.w / BR.maxW); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); });
+    g.globalAlpha = 1;
+    BR.nodes.forEach(function(n, i){ var p = P(n), r = Math.max(2.5, n.r * Math.sqrt(v.k)), dim = sel != null && !near[i];
+      g.globalAlpha = dim ? 0.25 : 1; g.fillStyle = TCOL[n.type]; g.beginPath(); g.arc(p[0], p[1], r, 0, Math.PI * 2); g.fill();
+      if (i === sel){ g.strokeStyle = ink; g.lineWidth = 2; g.stroke(); }
+      var big = n.type === "market" || n.type === "survivor" || (v.k > 0.9 && (n.type === "entry" || n.type === "exit" || n.type === "test"));
+      if ((big || i === sel || (sel != null && near[i] && n.type !== "flagged" && n.type !== "lesson")) && !dim){
+        g.fillStyle = ink; g.font = (n.type === "market" ? "600 12px " : "11px ") + "IBM Plex Sans, system-ui, sans-serif";
+        var t = n.label.length > 34 ? n.label.slice(0, 33) + "…" : n.label; g.fillText(t, p[0] + r + 4, p[1] + 4); } });
+    g.globalAlpha = 1;
+  }
+  function brain(){
+    var cv = $("brainCv"), w = cv.parentNode.clientWidth; cv.style.height = Math.round(Math.max(340, Math.min(560, w * 0.68))) + "px";
+    var key = (LAB.updated || "") + (LAB.passed || []).length;
+    if (BR.built !== key){ buildBrain(); BR.built = key; fitBrain(); }
+    drawBrain();
+    var lg = clear($("blegend")); TYPES.forEach(function(t){ var s = el("span"), i = el("i"); i.style.background = t[2]; s.appendChild(i); s.appendChild(document.createTextNode(t[1])); lg.appendChild(s); });
+    if (!brain.wired){ brain.wired = true; wireBrain(cv); }
+  }
+  function wireBrain(cv){
+    var pts = {}, last = null, moved = 0;
+    function hit(x, y){ var v = BR.view, best = null, bd = 1e9; BR.nodes.forEach(function(n, i){ var dx = v.x + n.x * v.k - x, dy = v.y + n.y * v.k - y, d = dx * dx + dy * dy, r = Math.max(8, n.r * Math.sqrt(v.k) + 6); if (d < r * r && d < bd){ bd = d; best = i; } }); return best; }
+    cv.addEventListener("pointerdown", function(e){ cv.setPointerCapture(e.pointerId); pts[e.pointerId] = [e.offsetX, e.offsetY]; moved = 0; last = null; });
+    cv.addEventListener("pointermove", function(e){ if (!pts[e.pointerId]) return; var ids = Object.keys(pts), p = pts[e.pointerId], v = BR.view;
+      if (ids.length === 1){ v.x += e.offsetX - p[0]; v.y += e.offsetY - p[1]; moved += Math.abs(e.offsetX - p[0]) + Math.abs(e.offsetY - p[1]); }
+      else if (ids.length === 2){ var o = pts[ids[0] == e.pointerId ? ids[1] : ids[0]], d0 = Math.hypot(p[0] - o[0], p[1] - o[1]), d1 = Math.hypot(e.offsetX - o[0], e.offsetY - o[1]);
+        if (d0 > 0){ zoom(d1 / d0, (o[0] + e.offsetX) / 2, (o[1] + e.offsetY) / 2); } moved += 10; }
+      pts[e.pointerId] = [e.offsetX, e.offsetY]; drawBrain(); });
+    function up(e){ var p = pts[e.pointerId]; delete pts[e.pointerId];
+      if (p && moved < 6){ var i = hit(e.offsetX, e.offsetY); BR.sel = i; $("bdetail").innerHTML = ""; if (i != null){ var d = document.createElement("div"); d.innerHTML = BR.nodes[i].info; $("bdetail").appendChild(d); } else $("bdetail").textContent = "Tap a dot to see what it is."; drawBrain(); } }
+    cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", function(e){ delete pts[e.pointerId]; });
+    cv.addEventListener("wheel", function(e){ e.preventDefault(); zoom(Math.exp(-e.deltaY * 0.0015), e.offsetX, e.offsetY); drawBrain(); }, {passive: false});
+    function zoom(f, cx, cy){ var v = BR.view, k = Math.max(0.15, Math.min(6, v.k * f)); f = k / v.k; v.x = cx - (cx - v.x) * f; v.y = cy - (cy - v.y) * f; v.k = k; }
+    window.addEventListener("resize", function(){ var w = cv.parentNode.clientWidth; cv.style.height = Math.round(Math.max(340, Math.min(560, w * 0.68))) + "px"; fitBrain(); drawBrain(); });
+  }
+
   function render(){
     if (!LAB) return;
     FLAGGED_BY = LAB.flags || {};
-    funnel(); agents(); survivors(); lists();
+    funnel(); mood(); agents(); survivors(); lists(); try { brain(); } catch (e) { $("bdetail").textContent = "The map couldn't be drawn (" + e.message + ")."; }
     var on = LAB.research_on !== false; $("dot").className = "dot" + (on ? "" : " off");
     $("liveText").textContent = "Updated " + ago(LAB.updated);
   }

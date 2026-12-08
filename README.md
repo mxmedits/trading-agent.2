@@ -155,6 +155,31 @@ A new strategy only needs a chart builder in `charts.py`; the page draws any cha
 Each death updates the lessons shown on the page. Switch research or any bot off from the page; it applies at the
 next hourly run. Files: `docs/lab.json` (the page) and `docs/lab_tested.json` (every strategy tested).
 
+**From a bot to the account.** A bot that makes money over 30 or more live trades with a profit factor of 1.2 or
+better is marked proven. From then on its orders are published in `docs/lab.json`, and the agent (`lab_account`)
+acts on them through the same checks as every other trade: position counts, the 15% open-risk cap, the daily loss
+limit, trade limits, earnings dates, the same-bet check. Stocks and ETFs buy in the morning after the signal day;
+crypto after the UTC close. It risks 2% a trade until 50 live account trades show an edge, sells on the strategy's own
+exit rule, and keeps its stop and take profit like any position. A strategy the critic retires sells what it holds.
+Switches: "Strategy lab on the account" on the Strategies panel, and one per proven strategy on the lab page.
+
+**Market mood** (checked every morning before the open, on the lab page and in the office): the S&P 500's trend,
+fear (VIX), the fear curve (VIX9D against VIX), credit (high-yield against Treasury bonds), breadth (sector ETFs above
+their 50-day average), the dollar, 10-year yields, Bitcoin's trend and gold. Each reads bullish, neutral or bearish; the
+total gives Risk-on, Calm, Thin ice, Risk-off, Stress or Liquidity squeeze. In Stress, lab strategies open no new
+account trades.
+
+**The brain** (lab page): a map of everything the lab knows: markets, building blocks, the critic's tests, survivors,
+near misses and lessons, linked by what was tried together.
+
+## The office
+
+`docs/office.html` is a 3D view of the whole agent (three.js): eleven glass rooms around the brain, one per desk:
+the lab's scout, backtester, critic and forward tester, market mood, research and news, quant, risk, trader, portfolio
+manager and the intraday bots. A room lights up when its desk worked in the last few minutes, and data flows down the
+corridors to the brain. Tap a room for its latest work. It reads the same records as the other pages.
+
+
 ## RSI(5) pullback strategy
 
 From quantifiedstrategies.com, run on the whole market: every liquid US stock and ETF (about 1,800 a day), the TSX
@@ -254,7 +279,8 @@ To stop it: **Actions → agent → ⋯ → Disable workflow**.
 | `intraday.py` | the six intraday bots (the reel's 1-minute rules) and their one-month backtest |
 | `charts.py` | each trade's strategy chart, saved to `docs/charts.json` for `docs/charts.html` |
 | `switches.py` | the on/off switches, the backup GitHub-issue requests and the 2%-until-proven risk rule |
-| `lab.py` | the strategy lab: scout, backtester, critic and the bots that forward-test survivors |
+| `lab.py` | the strategy lab: scout, backtester, critic, forward-test bots, market mood, orders for proven strategies |
+| `docs/office.html`, `docs/lab.html` | the 3D office and the strategy lab pages |
 | `commands.py` | closes and switches from your page: signed on your device, relayed through ntfy.sh, checked by the agent |
 | `strategies.py` | the RSI(5) pullback strategy: rules, the morning list, the close check and the since-inception test |
 | `floor.py` | the trading floor: the nine desks and what they say to each other |

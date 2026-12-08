@@ -396,7 +396,7 @@ details.trade dd{margin:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhe
       <svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="7" fill="var(--agent)"/><path d="M5 17.5l4.5-5 3.5 3 7.5-8" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="20.5" cy="7.5" r="1.8" fill="#fff"/></svg>
       Trading agent
     </div>
-    <div class="toplinks"><a class="tolink" href="lab.html">Strategy lab</a><a class="tolink" href="charts.html">Strategy charts</a>
+    <div class="toplinks"><a class="tolink" href="office.html">The office</a><a class="tolink" href="lab.html">Strategy lab</a><a class="tolink" href="charts.html">Strategy charts</a>
     <div class="live" id="live"><span class="dot" id="dot"></span><span id="liveText">Loading the agent's records</span></div></div>
   </div>
   <div class="chips" id="chips"></div>
@@ -1405,7 +1405,7 @@ details.trade dd{margin:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhe
   var SW_PEND = "swPending";
   function swPending(){ try { return JSON.parse(localStorage.getItem(SW_PEND) || "{}"); } catch (e) { return {}; } }
   function swSetPending(o){ try { localStorage.setItem(SW_PEND, JSON.stringify(o)); } catch (e) {} }
-  var SW_NAMES = {daily: "Daily setups", rsi5: "RSI(5) pullback", bots: "Intraday bots",
+  var SW_NAMES = {daily: "Daily setups", rsi5: "RSI(5) pullback", bots: "Intraday bots", labacct: "Strategy lab on the account",
     "setup:breakout": "Breakout", "setup:pullback": "Pullback", "setup:news": "News", "setup:earnings": "Earnings",
     "setup:breakdown": "Breakdown (short)", "setup:rally_short": "Failed rally (short)", "setup:news_short": "Bad news (short)", "setup:earnings_short": "Weak earnings (short)",
     "bot:options": "Options", "bot:stocks": "Stocks", "bot:etfs": "ETFs", "bot:futures": "Futures", "bot:commodities": "Commodities", "bot:crypto": "Crypto"};
@@ -1439,7 +1439,7 @@ details.trade dd{margin:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhe
     var box = $("swRows"); if (!box) return;
     var ss = st.strategyStatus || {};
     clear(box);
-    [["rsi5", null], ["daily", "setup:"], ["bots", "bot:"]].forEach(function(spec){
+    [["rsi5", null], ["labacct", null], ["daily", "setup:"], ["bots", "bot:"]].forEach(function(spec){
       var key = spec[0], r = ss[key]; if (!r) return;
       var sw = swState(st, key);
       var row = el("div", "sw-row" + (sw.on ? "" : " off"));
@@ -1462,7 +1462,8 @@ details.trade dd{margin:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhe
         vd.appendChild(document.createTextNode(extra)); row.appendChild(vd);
         if (test.recent && test.recent.result != null) row.appendChild(el("div", "verdict", "Since " + String(test.recent.from).slice(0, 4) + ": " + (test.recent.result >= 0 ? "+" : "") + test.recent.result + "% a year vs the S&P's " + (test.recent.bench >= 0 ? "+" : "") + test.recent.bench + "%"));
       } else {
-        row.appendChild(el("div", "verdict", "The comparison with buy-and-hold appears after its next test."));
+        row.appendChild(el("div", "verdict", r.note || "The comparison with buy-and-hold appears after its next test."));
+        if (key === "labacct"){ var la = el("a", null, "Open the strategy lab"); la.href = "lab.html#survivors"; var vd2 = el("div", "verdict"); vd2.appendChild(la); row.appendChild(vd2); }
       }
       var lv = r.live || {}, bits = [];
       if (key === "bots"){

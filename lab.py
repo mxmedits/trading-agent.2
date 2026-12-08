@@ -622,16 +622,16 @@ def step_bot(bot, syms, on=True):
                 else:
                     p["last"] = c
                     if not on:
-                        bot["pend"][t] = {"do": "sell", "why": "bot switched off"}
+                        bot["pend"][t] = {"do": "sell", "why": "bot switched off", "signal": s.d[i]}
                     elif exit_now(s, spec, i, p["held"]):
-                        bot["pend"][t] = {"do": "sell", "why": "exit rule"}
+                        bot["pend"][t] = {"do": "sell", "why": "exit rule", "signal": s.d[i]}
             if not p and on and i < s.n and entry_ok(s, spec, i) and filter_ok(s, spec, i) and t not in bot["pend"]:
                 a = s.ind("atr")[i] or 0
                 if spec["x"][0] == "atr":
                     dist, mult = (spec["x"][1] * a if a else 0.1 * c), spec["x"][2]
                 else:
                     dist, mult = (min(3 * a, 0.15 * c) if a else 0.15 * c), None
-                bot["pend"][t] = {"do": "buy", "stop_dist": dist, "tgt_mult": mult, "signal": s.d[i]}
+                bot["pend"][t] = {"do": "buy", "stop_dist": dist, "stop_pct": round(dist / c, 5), "tgt_mult": mult, "signal": s.d[i]}
             bot["last"][t] = s.d[i]
     bot["equity"] = bot["cash"] + sum(p["units"] * p["last"] for p in bot["pos"].values())
     day = max(bot["last"].values()) if bot["last"] else stamp()[:10]
@@ -656,6 +656,139 @@ def close_trade(bot, t, p, px_net, day, why):
     bot["trades"].insert(0, {"sym": t, "in": p["d"], "out": day, "ret": round(r, 4), "pnl": round(pnl, 2), "why": why})
     bot["trades"] = bot["trades"][:KEEP_TRADES]
     return "%s sold %s: %+.1f%% (%s)" % (bot["id"], t, r * 100, why)
+
+
+PROVE_N, PROVE_PF = 30, 1.2
+
+
+def check_proven(bot):
+    """A bot that has made money over 30+ live trades with a profit factor of 1.2 or more has proved itself."""
+    if bot["status"] != "trading" or bot.get("proven"):
+        return None
+    pf = bot["gain"] / bot["loss"] if bot["loss"] > 0 else (9.99 if bot["gain"] > 0 else 0)
+    if bot["n"] >= PROVE_N and pf >= PROVE_PF and bot["equity"] > BOT_CASH:
+        bot["proven"] = stamp()
+        return "%s proved itself live: %d trades, profit factor %.2f, $%s. It may now trade the account." % (
+            bot["id"], bot["n"], pf, format(round(bot["equity"]), ","))
+    return None
+
+
+def account_orders(lab):
+    """Orders from proven bots for the account: the agent acts on them through its own checks (agent.lab_account)."""
+    orders, proven, retired = [], [], []
+    for bot in lab["bots"]:
+        if bot["status"] == "retired":
+            retired.append(bot["id"])
+            continue
+        if not bot.get("proven"):
+            continue
+        proven.append(bot["id"])
+        kind = GROUPS[bot["group"]][1]
+        for t, o in bot["pend"].items():
+            orders.append({"id": bot["id"], "name": bot["name"], "sym": t, "kind": kind, "do": o["do"], "signal": o.get("signal"),
+                           "stopPct": o.get("stop_pct"), "tgtMult": o.get("tgt_mult"), "why": o.get("why", "")})
+    return {"orders": orders, "proven": proven, "retired": retired, "updated": stamp(), "rules": {"trades": PROVE_N, "pf": PROVE_PF}}
+
+
+# ---------------------------------------------------------------- market mood, checked every morning
+MOOD_EXTRA = ["^VIX", "^VIX9D", "HYG", "UUP", "^TNX"]
+
+
+def market_mood(syms, prev=None, log=print):
+    def closes(t, crypto=False):
+        s = syms.get(t)
+        if s:
+            return s.d, s.c
+        try:
+            bars = complete_bars(st.history(t, crypto), "crypto" if crypto else "etf")
+        except Exception as e:   # noqa: BLE001
+            log("Mood: no prices for %s (%s)" % (t, e))
+            return [], []
+        return [b["d"] for b in bars], [b["c"] for b in bars]
+
+    def sma(x, n):
+        return sum(x[-n:]) / n if len(x) >= n else None
+
+    sig = []
+
+    def add(name, reading, value, why):
+        sig.append({"name": name, "reading": reading, "value": value, "why": why})
+
+    d, spy = closes("SPY")
+    if spy:
+        m50, m200 = sma(spy, 50), sma(spy, 200)
+        r = "bullish" if spy[-1] > m50 and spy[-1] > m200 else "bearish" if spy[-1] < m200 else "neutral"
+        add("Stock trend", r, "S&P 500 %+.1f%% vs its 200-day average" % ((spy[-1] / m200 - 1) * 100),
+            {"bullish": "Above its 50- and 200-day averages", "bearish": "Below its 200-day average", "neutral": "Between its averages"}[r])
+    _, vix = closes("^VIX")
+    if vix:
+        v = vix[-1]
+        r = "bullish" if v < 16 else "bearish" if v > 22 else "neutral"
+        add("Fear (VIX)", r, "%.1f" % v, "Calm" if v < 16 else "Panic" if v > 30 else "Nervous" if v > 22 else "Normal")
+    _, v9 = closes("^VIX9D")
+    if vix and v9:
+        ratio = v9[-1] / vix[-1]
+        r = "bearish" if ratio > 1.05 else "bullish" if ratio < 0.92 else "neutral"
+        add("Fear curve", r, "%.2f" % ratio, "Short-term fear above longer-term: stress now" if r == "bearish" else
+            "Short-term fear well below longer-term" if r == "bullish" else "Normal shape")
+    dh, hyg = closes("HYG")
+    di, ief = closes("IEF")
+    if hyg and ief:
+        ie = dict(zip(di, ief))
+        rat = [h / ie[x] for x, h in zip(dh, hyg) if x in ie]
+        if len(rat) > 50:
+            dev = rat[-1] / (sum(rat[-50:]) / 50) - 1
+            r = "bullish" if dev > 0.005 else "bearish" if dev < -0.01 else "neutral"
+            add("Credit", r, "%+.1f%% vs 50-day" % (dev * 100), "Junk bonds beating Treasuries: lenders relaxed" if r == "bullish" else
+                "Junk bonds lagging Treasuries: lenders nervous" if r == "bearish" else "Steady")
+    secs = GROUPS["us_sector"][2]
+    above = [1 if syms[t].c[-1] > sum(syms[t].c[-50:]) / 50 else 0 for t in secs if t in syms and syms[t].n > 50]
+    if above:
+        share = sum(above) / len(above)
+        r = "bullish" if share >= 0.7 else "bearish" if share <= 0.3 else "neutral"
+        add("Breadth", r, "%d of %d sectors above their 50-day" % (sum(above), len(above)), "Most of the market is rising" if r == "bullish" else
+            "Most of the market is falling" if r == "bearish" else "Mixed")
+    _, uup = closes("UUP")
+    if len(uup) > 21:
+        ch = uup[-1] / uup[-21] - 1
+        r = "bearish" if ch > 0.02 else "bullish" if ch < -0.02 else "neutral"
+        add("Dollar", r, "%+.1f%% in a month" % (ch * 100), "A fast-rising dollar drains liquidity" if r == "bearish" else
+            "A falling dollar eases money worldwide" if r == "bullish" else "Steady")
+    _, tnx = closes("^TNX")
+    if len(tnx) > 21:
+        ch = tnx[-1] - tnx[-21]
+        r = "bearish" if ch > 0.25 else "bullish" if ch < -0.25 else "neutral"
+        add("Rates", r, "10-year %.2f%% (%+.2f in a month)" % (tnx[-1], ch), "Yields jumping" if r == "bearish" else
+            "Yields falling" if r == "bullish" else "Steady")
+    _, btc = closes("BTC-USD", True)
+    if btc:
+        m50, m200 = sma(btc, 50), sma(btc, 200)
+        r = "bullish" if btc[-1] > m50 and btc[-1] > m200 else "bearish" if btc[-1] < m200 else "neutral"
+        add("Bitcoin trend", r, "%+.1f%% vs its 200-day" % ((btc[-1] / m200 - 1) * 100), "Crypto risk appetite " + {"bullish": "strong", "bearish": "weak", "neutral": "mixed"}[r])
+    _, gld = closes("GLD")
+    if len(gld) > 21 and spy:
+        g = gld[-1] / gld[-21] - 1
+        r = "bearish" if g > 0.04 and spy[-1] < sma(spy, 50) else "neutral"
+        add("Gold", r, "%+.1f%% in a month" % (g * 100), "Money running to safety" if r == "bearish" else "No rush to safety")
+    score = sum(1 if x["reading"] == "bullish" else -1 if x["reading"] == "bearish" else 0 for x in sig)
+    rd = {x["name"]: x["reading"] for x in sig}
+    if score >= 4:
+        regime, line = "Risk-on", "Trends up, fear low, credit healthy."
+    elif score >= 1:
+        regime, line = "Calm", "More signals green than red."
+    elif score >= -1:
+        regime, line = "Thin ice", "Mixed signals: trends are fragile."
+    elif score >= -3:
+        regime, line = "Risk-off", "Most signals point down."
+    else:
+        regime, line = "Stress", "Fear, falling trends and nervous credit together. Lab strategies open no new account trades."
+    if all(rd.get(k) == "bearish" for k in ("Dollar", "Rates", "Credit")) and score <= 0:
+        regime, line = "Liquidity squeeze", "Dollar and yields up while credit weakens: money is getting tight."
+    ny = now_utc() - dt.timedelta(hours=5)
+    hist = list((prev or {}).get("history") or [])
+    day = ny.date().isoformat()
+    hist = [h for h in hist if h[0] != day] + [[day, score, regime]]
+    return {"day": day, "at": stamp(), "score": score, "regime": regime, "line": line, "signals": sig, "history": hist[-90:]}
 
 
 def review_bot(bot):
@@ -729,7 +862,26 @@ def run(seed=None, log=print):
         if msg:
             note("critic", msg)
             lab["lessons"].insert(0, {"at": stamp(), "text": "Live results killed %s (%s) after it passed the backtest." % (bot["id"], bot["name"]), "family": family(bot["spec"])})
+    for bot in lab["bots"]:
+        msg = check_proven(bot)
+        if msg:
+            note("critic", msg)
+            lab["lessons"].insert(0, {"at": stamp(), "text": msg, "family": family(bot["spec"]), "good": True})
+    lab["account"] = account_orders(lab)
     lab["agents"]["forward"]["last"] = stamp()
+
+    # market mood: checked every morning (and on the first run)
+    ny = now_utc() - dt.timedelta(hours=5)
+    mood = lab.get("mood") or {}
+    if mood.get("day") != ny.date().isoformat() and (ny.hour >= 8 or not mood):
+        try:
+            lab["mood"] = market_mood(syms, mood, log)
+            lab["agents"].setdefault("mood", {"done": 0, "last": None})
+            lab["agents"]["mood"]["done"] += 1
+            lab["agents"]["mood"]["last"] = stamp()
+            note("mood", "Morning check: %s (%+d). %s" % (lab["mood"]["regime"], lab["mood"]["score"], lab["mood"]["line"]))
+        except Exception as e:   # noqa: BLE001
+            log("Mood check failed: %s" % e)
 
     # research: scout -> backtester -> critic until the time budget is spent
     done = 0
@@ -772,6 +924,12 @@ def run(seed=None, log=print):
     lab["updated"] = stamp()
     lab["research_on"] = research_on
     lab["space"] = {"total": space_size(), "tested": len(reg["tested"])}
+    # for the knowledge map: every family tried, and the words for each block
+    lab["families"] = {k: [v.get("t", 0), v.get("p", 0), v.get("f", 0)] for k, v in reg["families"].items() if v.get("t")}
+    lab["blocks"] = {"entries": ENTRY_WORDS, "exits": EXIT_WORDS}
+    pv = [b for b in lab["bots"] if b["status"] == "trading"]
+    lab["portfolio"] = {"bots": len(pv), "start": BOT_CASH * len(pv), "equity": round(sum(b["equity"] for b in pv), 2),
+                        "trades": sum(b["n"] for b in pv), "open": sum(len(b["pos"]) for b in pv)}
     save_json(TESTED_FILE, reg, compact=True)
     save_json(LAB_FILE, lab)
     log("Lab run done in %.0fs: %d tested, funnel %s" % (time.time() - t0, done, lab["funnel"]))

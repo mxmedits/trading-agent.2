@@ -395,8 +395,8 @@ class Run:
                 return "option doubled: take-profit"
             if (exp - self.today).days <= RULES["option_exit_dte"]:
                 return "close to expiry"
-        if p.get("setup") == strategies.KEY:
-            # sells on its own rule (strategy_trade); only the earnings check below still applies to stocks
+        if p.get("setup") in (strategies.KEY, "lab"):
+            # sells on its own rule (strategy_trade, or the lab's bot); only the earnings check below still applies to stocks
             if k == "stock" and p.get("market") != "TSX" and self.type == "CLOSE" and self.market_day:
                 e = self.s["earnings"].get(p["underlying"])
                 nxt = next_trading_day(self.today).isoformat()
@@ -1552,13 +1552,168 @@ class Run:
         self.run_close_queue()
 
     def switch_request(self, key, on):
-        if key.startswith("lab:") and re.match(r"^lab:L-[0-9a-f]{7}$", key):
+        if re.match(r"^lab:L-[0-9a-f]{7}$", key):
             switches.settings(self.s)[key] = bool(on)
             return "Lab bot %s is now %s" % (key[4:], "on" if on else "off")
+        if re.match(r"^labacct:L-[0-9a-f]{7}$", key):
+            switches.settings(self.s)[key] = bool(on)
+            return "Lab strategy %s is now %s for the account" % (key[8:], "on" if on else "off")
         if key not in switches.DEFAULTS:
             return "%s isn't a switch I know" % key
         switches.settings(self.s)[key] = bool(on)
         return "%s is now %s" % (switches.NAMES[key], "on" if on else "off")
+
+    # ---------------------------------------------------------- strategy lab: proven bots trade the account
+    def lab_file(self):
+        try:
+            with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs", "lab.json")) as fh:
+                return json.load(fh)
+        except (OSError, ValueError):
+            return None
+
+    def lab_price(self, sym, crypto=False):
+        y = crypto_yahoo(sym) if crypto else sym
+        d = yahoo_spark_daily([y], None, "5d")
+        return float((d.get(y) or {}).get("price") or 0) or None
+
+    @addon(None)
+    def lab_account(self):
+        """Strategies whose lab bots proved themselves live trade the account. Their bots' orders (docs/lab.json) go
+        through the same checks as any trade: buys at the next open after the signal day, sells on the strategy's own
+        exit rule, stops and take profits watched like every position. Stocks and ETFs act in the morning; crypto after
+        the UTC close."""
+        if self.replay_now:
+            return
+        lab = self.lab_file()
+        if not lab:
+            return
+        acct = lab.get("account") or {}
+        ls = self.s.setdefault("labAcct", {"done": [], "log": []})
+        ls["proven"] = acct.get("proven") or []
+        ls["mood"] = (lab.get("mood") or {}).get("regime")
+        retired = set(acct.get("retired") or [])
+        for pid, p in list(self.s["positions"].items()):
+            if p.get("setup") == "lab" and p.get("labId") in retired:
+                if p["kind"] != "crypto" and not self.market_open_for(p["kind"], p.get("market") == "TSX"):
+                    continue
+                px = self.lab_price(p["underlying"], p["kind"] == "crypto")
+                if px:
+                    self.close(pid, px, "the lab's critic retired strategy %s" % p["labId"])
+        uday = self.now.date()
+        for o in acct.get("orders") or []:
+            key = "%s|%s|%s|%s" % (o["id"], o["sym"], o.get("signal"), o["do"])
+            if key in ls["done"] or not o.get("signal"):
+                continue
+            crypto = o["kind"] == "crypto"
+            sym = o["sym"][:-4] if crypto and o["sym"].endswith("-USD") else o["sym"]
+            tsx = o["sym"].endswith(".TO")
+            if crypto:
+                if o["signal"] >= uday.isoformat():
+                    continue
+                fresh = o["signal"] == (uday - dt.timedelta(days=1)).isoformat()
+                morning = True
+            else:
+                if not self.market_day or not (9 * 60 + 31 <= self.hm < 15 * 60 + 30):
+                    continue
+                if tsx and self.today.isoformat() in TSX_HOLIDAYS:
+                    continue
+                fresh = o["signal"] == prev_trading_day(self.today).isoformat()
+                morning = self.hm < 11 * 60
+            ls["done"].append(key)
+            if o["do"] == "sell":
+                for pid, p in list(self.s["positions"].items()):
+                    if p.get("setup") == "lab" and p.get("labId") == o["id"] and p["underlying"] == sym:
+                        px = self.lab_price(sym, crypto)
+                        if px:
+                            self.close(pid, px, "strategy lab %s: %s" % (o["id"], o.get("why") or "exit rule"))
+                            res = "sold"
+                continue
+            res = self.lab_enter(o, sym, crypto, tsx, ls["mood"]) if (fresh and morning) else "signal too old"
+            ls["log"].insert(0, {"at": iso(self.now), "id": o["id"], "sym": sym, "result": "bought" if res is True else res})
+            if res is not True and fresh:
+                self.floor.say("quant", "Strategy lab %s signalled %s, not bought: %s." % (o["id"], sym, res), to="pm", kind="info")
+        ls["log"] = ls["log"][:40]
+        ls["done"] = ls["done"][-500:]
+
+    def lab_enter(self, o, sym, crypto, tsx, mood):
+        """One proven lab strategy's buy through the account's rules. True, or the reason it was blocked."""
+        f, fx = self.f, self.fx
+        if not switches.on(self.s, "labacct"):
+            return "Switched off by you"
+        if switches.settings(self.s).get("labacct:" + o["id"]) is False:
+            return "this strategy is switched off for the account"
+        if mood == "Stress":
+            return "market mood is Stress"
+        if self.block_reason:
+            return self.block_reason
+        if any(p["underlying"] == sym for p in self.s["positions"].values()):
+            return "already held"
+        kind = "crypto" if crypto else ("etf" if o["kind"] == "etf" or sym == "XIU.TO" else "stock")
+        if crypto:
+            if self.count("crypto") >= RULES["max_pos"]["crypto"]:
+                return "%d coins held already" % RULES["max_pos"]["crypto"]
+        else:
+            if self.count("equity") >= RULES["max_pos"]["equity"]:
+                return "%d stock/ETF positions already" % RULES["max_pos"]["equity"]
+            if kind == "stock" and not tsx:
+                e = self.s["earnings"].get(sym)
+                nxt = next_trading_day(self.today).isoformat()
+                if not self.earn_known and not e:
+                    return "earnings date unknown"
+                if e and e.get("status") == "upcoming" and e.get("reportDate") in (self.today.isoformat(), nxt):
+                    return "reports earnings before it could recover"
+        ysym_ = crypto_yahoo(sym) if crypto else sym
+        dv = self.dview(ysym_, crypto)
+        if not dv:
+            return "no daily chart"
+        price = self.lab_price(sym, crypto)
+        if not price:
+            return "no price"
+        c = {"symbol": sym, "side": "long", "kind": kind, "dv": dv, "score": 0, "yahoo": ysym_}
+        bet = self.same_bet(c, kind)
+        if bet:
+            return "same bet as %s (%.0f%% alike)" % bet
+        stop_pct = min(max(float(o.get("stopPct") or 0.15), 0.01), 0.15)
+        stop = price * (1 - stop_pct)
+        target = price * (1 + o["tgtMult"] * stop_pct) if o.get("tgtMult") else None
+        eq = f["equityCad"]
+        budget = self.risk_pct("labacct") * eq
+        if crypto:
+            value = min(budget / stop_pct, RULES["crypto_cap_pct"] * self.sleeve_value("cad"), f["cad"] * 0.98)
+            if value < 25:
+                return "not enough crypto cash"
+            loss = value * (stop_pct + RULES["slip"]["crypto"])
+            c["value"] = value
+        else:
+            sleeve = "cad" if tsx else "usd"
+            cash_cad = f["cad"] if tsx else self.free_usd() * fx
+            value = min(budget / stop_pct, RULES["equity_cap_pct"] * self.sleeve_value(sleeve), cash_cad * 0.98)
+            px_cad = price * (1 if tsx else fx)
+            shares = int(value / (px_cad * (1 + RULES["slip"][kind])))
+            if shares < 1:
+                return "not enough cash for one share"
+            value = shares * px_cad * (1 + RULES["slip"][kind])
+            loss = value * stop_pct + value * RULES["slip"][kind]
+            c.update({"value": value, "shares": shares})
+            if tsx:
+                c["market"] = "TSX"
+        if max(0.0, f["dayStartEquityCad"] - eq) + loss > RULES["day_loss_pct"] * f["dayStartEquityCad"]:
+            return "a stop-out would break today's loss limit"
+        if self.open_risk() + loss > RULES["max_open_risk_pct"] * eq:
+            return "it would push open risk past the 15% cap"
+        if f["entriesToday"] >= RULES["entries_per_day"] or f["entriesThisWeek"] >= RULES["entries_per_week"]:
+            return "the trade limit is reached"
+        why = "Strategy lab %s (%s): passed eight backtest tests and proved itself with its bot; stop %s%s" % (
+            o["id"], o.get("name", ""), self.px(stop), (", take profit " + self.px(target)) if target else "")
+        passed = ["Buying allowed now", "Not already held", "Position count", "Size within limit", "Cash available",
+                  "Daily loss limit", "Total open risk", "Trades today and this week", "Not the same bet", "Market mood"]
+        self.signal_day = o["signal"]
+        self.enter(c, kind, "lab", price, stop, target, loss, {"source": "strategy lab: backtest and live bot"}, passed, None, why=why)
+        self.signal_day = None
+        for p in self.s["positions"].values():
+            if p.get("underlying") == sym and p.get("setup") == "lab" and not p.get("labId"):
+                p["labId"], p["labName"] = o["id"], o.get("name", "")
+        return True
 
     # ---------------------------------------------------------- closing a trade when you ask (from the page)
     def market_open_for(self, kind, tsx=False):
@@ -1644,14 +1799,16 @@ class Run:
         return None
 
     def live_record(self, key):
+        def grp(setup):
+            return strategies.KEY if setup == strategies.KEY else "labacct" if setup == "lab" else "daily"
+        want = key if key in (strategies.KEY, "labacct") else "daily"
         by = self.f["stats"]["bySetup"]
-        rows = [v for k, v in by.items() if (k == strategies.KEY) == (key == strategies.KEY)]
+        rows = [v for k, v in by.items() if grp(k) == want]
         n = sum(v["n"] for v in rows)
         r = sum(v["r"] for v in rows)
         w = sum(v["wins"] for v in rows)
-        pnl = sum(t.get("pnlCad", 0) for t in self.s["trades"] if t.get("side") in ("SELL", "COVER")
-                  and ((t.get("setup") == strategies.KEY) == (key == strategies.KEY)))
-        held = sum(1 for p in self.s["positions"].values() if (p.get("setup") == strategies.KEY) == (key == strategies.KEY))
+        pnl = sum(t.get("pnlCad", 0) for t in self.s["trades"] if t.get("side") in ("SELL", "COVER") and grp(t.get("setup")) == want)
+        held = sum(1 for p in self.s["positions"].values() if grp(p.get("setup")) == want)
         return {"n": n, "wins": w, "avgR": round(r / n, 3) if n else None, "pnl": round(pnl, 2), "open": held}
 
     def risk_pct(self, key):
@@ -1727,6 +1884,23 @@ class Run:
         row["trading"] = switches.on(s, "bots")
         row["why"] = "Trades its own study money, never the account" if row["trading"] else "Switched off by you"
         out["bots"] = row
+        # strategy lab: strategies whose bots proved themselves live may trade the account
+        la = s.get("labAcct") or {}
+        on = switches.on(s, "labacct")
+        risk = self.risk_pct("labacct") * 100
+        proven = la.get("proven") or ((self.lab_file() or {}).get("account") or {}).get("proven") or []
+        if not on:
+            why, trading = "Switched off by you", False
+        elif not proven:
+            why, trading = "Waiting: no lab bot has proved itself live yet (30 live trades, profit factor 1.2 or better, in profit)", False
+        else:
+            why, trading = "%d proven strateg%s trading at %g%% a trade%s" % (len(proven), "y" if len(proven) == 1 else "ies", risk,
+                                                                             "" if risk >= RULES["risk_pct"] * 100 else " until 50 live trades show an edge"), True
+        if on and la.get("mood") == "Stress":
+            why += ". Market mood is Stress, so no new lab trades today"
+        out["labacct"] = {"name": switches.NAMES["labacct"], "on": on, "test": None, "live": self.live_record("labacct"),
+                          "risk": risk, "mode": "account", "trading": trading, "why": why,
+                          "note": "Each one passed the lab's eight backtest tests, then had to prove itself with its own bot before it may trade here."}
 
     def status_row(self, key, test, mode):
         on = switches.on(self.s, key)
@@ -2572,7 +2746,7 @@ class Run:
             b["n"] += 1
             b["wins"] += 1 if t.get("pnlCad", 0) > 0 else 0
             b["r"] = round(b["r"] + r, 3)
-            if b["n"] >= 8 and b["r"] < 0 and not b["disabled"] and setup != strategies.KEY:   # the strategy has a since-inception test
+            if b["n"] >= 8 and b["r"] < 0 and not b["disabled"] and setup not in (strategies.KEY, "lab"):   # those have their own tests
                 b["disabled"] = True
                 self.events.append("Setup switched off: %s lost money over %d trades" % (SETUP_NAMES.get(setup, setup), b["n"]))
                 self.floor.say("pm", "Switching off %s: it lost money over %d trades." % (SETUP_NAMES.get(setup, setup), b["n"]), kind="block")
@@ -2622,6 +2796,7 @@ class Run:
         self.intraday_bots()
         self.strategy_status()
         self.strategy_trade()
+        self.lab_account()
         self.charts_refresh()
         if self.type == "OPEN":
             self.floor_meeting("open")

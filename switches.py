@@ -21,7 +21,8 @@ BOT_KEYS = ["options", "stocks", "etfs", "futures", "commodities", "crypto"]
 BOT_NAMES = {"options": "Options bot", "stocks": "Stocks bot", "etfs": "ETFs bot", "futures": "Futures bot",
              "commodities": "Commodities bot", "crypto": "Crypto bot"}
 
-NAMES = {"daily": "Daily setups", "rsi5": "RSI(5) pullback", "bots": "Intraday bots", "lab": "Strategy lab research"}
+NAMES = {"daily": "Daily setups", "rsi5": "RSI(5) pullback", "bots": "Intraday bots", "lab": "Strategy lab research",
+         "labacct": "Strategy lab on the account"}
 NAMES.update({"setup:" + s: SETUP_NAMES.get(s, s) for s in SETUPS})
 NAMES.update({"bot:" + b: BOT_NAMES[b] for b in BOT_KEYS})
 DEFAULTS = {k: True for k in NAMES}
@@ -36,7 +37,7 @@ def settings(state):
     for k, v in DEFAULTS.items():
         s.setdefault(k, v)
     for k in list(s):
-        if k not in DEFAULTS and not k.startswith("lab:"):      # lab:<id> switches a lab bot (lab.py reads them)
+        if k not in DEFAULTS and not k.startswith(("lab:", "labacct:")):   # one lab bot, or one lab strategy on the account
             s.pop(k)
     return s
 
