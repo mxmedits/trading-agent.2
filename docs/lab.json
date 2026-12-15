@@ -1,39 +1,39 @@
 {
  "version": 1,
  "started": "2026-12-08T15:12:33Z",
- "updated": "2026-12-14T23:22:47Z",
+ "updated": "2026-12-15T00:22:54Z",
  "funnel": {
-  "tested": 23740,
-  "dead": 15845,
-  "flagged": 7774,
+  "tested": 23900,
+  "dead": 15978,
+  "flagged": 7801,
   "passed": 121
  },
  "deaths": {
-  "few_trades": 2820,
-  "loses": 7130,
-  "luck": 4836,
-  "out_of_sample": 434,
+  "few_trades": 2852,
+  "loses": 7186,
+  "luck": 4879,
+  "out_of_sample": 435,
   "one_market": 37,
-  "costs": 510,
+  "costs": 511,
   "buy_and_hold": 78,
   "fragile": 0
  },
  "agents": {
   "scout": {
-   "done": 23740,
-   "last": "2026-12-14T23:22:47Z"
+   "done": 23900,
+   "last": "2026-12-15T00:22:54Z"
   },
   "backtester": {
-   "done": 23740,
-   "last": "2026-12-14T23:22:47Z"
+   "done": 23900,
+   "last": "2026-12-15T00:22:54Z"
   },
   "critic": {
-   "done": 23740,
-   "last": "2026-12-14T23:22:47Z"
+   "done": 23900,
+   "last": "2026-12-15T00:22:54Z"
   },
   "forward": {
    "done": 8,
-   "last": "2026-12-14T23:22:29Z"
+   "last": "2026-12-15T00:22:35Z"
   },
   "mood": {
    "done": 7,
@@ -14583,6 +14583,1282 @@
  ],
  "flagged": [
   {
+   "id": "L-28ab66c",
+   "name": "Buy RSI(3) under 15, above 200-day avg, trail 20-day low",
+   "rules": [
+    "Buy at the next open when the 3-day RSI closes under 15",
+    "only while the price is above its 200-day average",
+    "Sell at the next open after a close below the lowest low of the last 20 days",
+    "Safety stop 3 daily ranges under the entry (never more than 15%)"
+   ],
+   "group": "us_index",
+   "group_name": "US index ETFs",
+   "spec": {
+    "g": "us_index",
+    "e": [
+     "rsi_low",
+     3,
+     15
+    ],
+    "f": [
+     "above_sma",
+     200
+    ],
+    "x": [
+     "trail",
+     20
+    ]
+   },
+   "found": "2026-12-15T00:22:54Z",
+   "stats": {
+    "n": 412,
+    "pf": 1.685,
+    "avg": 0.00941,
+    "t": 3.01,
+    "win": 0.323,
+    "pf_first": 1.335,
+    "pf_second": 2.199,
+    "n_first": 235,
+    "n_second": 177,
+    "markets_ok": 1.0,
+    "pf_double_costs": 1.491,
+    "beats_hold": 0.0,
+    "neighbours_ok": 1.0,
+    "soft": [
+     "buy_and_hold"
+    ]
+   },
+   "cause": "buy_and_hold"
+  },
+  {
+   "id": "L-619478c",
+   "name": "Buy RSI(2) under 5, above 200-day avg, stop 1.5 ATR, 3R target",
+   "rules": [
+    "Buy at the next open when the 2-day RSI closes under 5",
+    "only while the price is above its 200-day average",
+    "Stop 1.5 daily ranges under the entry, take profit at 3 times that, or sell after 20 days"
+   ],
+   "group": "us_sector",
+   "group_name": "US sector ETFs",
+   "spec": {
+    "g": "us_sector",
+    "e": [
+     "rsi_low",
+     2,
+     5
+    ],
+    "f": [
+     "above_sma",
+     200
+    ],
+    "x": [
+     "atr",
+     1.5,
+     3.0
+    ]
+   },
+   "found": "2026-12-15T00:22:53Z",
+   "stats": {
+    "n": 996,
+    "pf": 1.264,
+    "avg": 0.00367,
+    "t": 3.09,
+    "win": 0.404,
+    "pf_first": 1.19,
+    "pf_second": 1.355,
+    "n_first": 546,
+    "n_second": 450,
+    "markets_ok": 1.0,
+    "pf_double_costs": 1.11,
+    "beats_hold": 0.0,
+    "neighbours_ok": 1.0,
+    "soft": [
+     "buy_and_hold"
+    ]
+   },
+   "cause": "buy_and_hold"
+  },
+  {
+   "id": "L-98cea8d",
+   "name": "Buy RSI(5) under 30, hold 5 days",
+   "rules": [
+    "Buy at the next open when the 5-day RSI closes under 30",
+    "Sell at the open 5 days later",
+    "Safety stop 3 daily ranges under the entry (never more than 15%)"
+   ],
+   "group": "canada",
+   "group_name": "Canadian stocks and ETFs",
+   "spec": {
+    "g": "canada",
+    "e": [
+     "rsi_low",
+     5,
+     30
+    ],
+    "f": [
+     "none"
+    ],
+    "x": [
+     "hold",
+     5
+    ]
+   },
+   "found": "2026-12-15T00:22:52Z",
+   "stats": {
+    "n": 2222,
+    "pf": 1.189,
+    "avg": 0.00234,
+    "t": 2.88,
+    "win": 0.541,
+    "pf_first": 1.237,
+    "pf_second": 1.114,
+    "n_first": 1297,
+    "n_second": 925,
+    "markets_ok": 0.83,
+    "pf_double_costs": 1.025,
+    "beats_hold": 0.0,
+    "neighbours_ok": 0.6,
+    "soft": [
+     "buy_and_hold"
+    ]
+   },
+   "cause": "buy_and_hold"
+  },
+  {
+   "id": "L-a8e1a92",
+   "name": "Buy RSI(3) under 25, above 200-day avg, stop 3 ATR, 1R target",
+   "rules": [
+    "Buy at the next open when the 3-day RSI closes under 25",
+    "only while the price is above its 200-day average",
+    "Stop 3 daily ranges under the entry, take profit at 1 times that, or sell after 20 days"
+   ],
+   "group": "us_sector",
+   "group_name": "US sector ETFs",
+   "spec": {
+    "g": "us_sector",
+    "e": [
+     "rsi_low",
+     3,
+     25
+    ],
+    "f": [
+     "above_sma",
+     200
+    ],
+    "x": [
+     "atr",
+     3.0,
+     1.0
+    ]
+   },
+   "found": "2026-12-15T00:22:52Z",
+   "stats": {
+    "n": 1699,
+    "pf": 1.278,
+    "avg": 0.00428,
+    "t": 4.41,
+    "win": 0.582,
+    "pf_first": 1.31,
+    "pf_second": 1.236,
+    "n_first": 969,
+    "n_second": 730,
+    "markets_ok": 1.0,
+    "pf_double_costs": 1.14,
+    "beats_hold": 0.11,
+    "neighbours_ok": 1.0,
+    "soft": [
+     "buy_and_hold"
+    ]
+   },
+   "cause": "buy_and_hold"
+  },
+  {
+   "id": "L-27dbee0",
+   "name": "Buy RSI(2) under 15, trail 10-day low",
+   "rules": [
+    "Buy at the next open when the 2-day RSI closes under 15",
+    "Sell at the next open after a close below the lowest low of the last 10 days",
+    "Safety stop 3 daily ranges under the entry (never more than 15%)"
+   ],
+   "group": "us_sector",
+   "group_name": "US sector ETFs",
+   "spec": {
+    "g": "us_sector",
+    "e": [
+     "rsi_low",
+     2,
+     15
+    ],
+    "f": [
+     "none"
+    ],
+    "x": [
+     "trail",
+     10
+    ]
+   },
+   "found": "2026-12-15T00:22:51Z",
+   "stats": {
+    "n": 3002,
+    "pf": 1.247,
+    "avg": 0.00378,
+    "t": 3.51,
+    "win": 0.318,
+    "pf_first": 1.122,
+    "pf_second": 1.466,
+    "n_first": 1823,
+    "n_second": 1179,
+    "markets_ok": 1.0,
+    "pf_double_costs": 1.107,
+    "beats_hold": 0.0,
+    "neighbours_ok": 0.8,
+    "soft": [
+     "buy_and_hold"
+    ]
+   },
+   "cause": "buy_and_hold"
+  },
+  {
+   "id": "L-73a597e",
+   "name": "Buy RSI(5) under 30, above 200-day avg, trail 20-day low",
+   "rules": [
+    "Buy at the next open when the 5-day RSI closes under 30",
+    "only while the price is above its 200-day average",
+    "Sell at the next open after a close below the lowest low of the last 20 days",
+    "Safety stop 3 daily ranges under the entry (never more than 15%)"
+   ],
+   "group": "us_sector",
+   "group_name": "US sector ETFs",
+   "spec": {
+    "g": "us_sector",
+    "e": [
+     "rsi_low",
+     5,
+     30
+    ],
+    "f": [
+     "above_sma",
+     200
+    ],
+    "x": [
+     "trail",
+     20
+    ]
+   },
+   "found": "2026-12-15T00:22:49Z",
+   "stats": {
+    "n": 1086,
+    "pf": 1.407,
+    "avg": 0.00573,
+    "t": 3.46,
+    "win": 0.306,
+    "pf_first": 1.411,
+    "pf_second": 1.403,
+    "n_first": 617,
+    "n_second": 469,
+    "markets_ok": 1.0,
+    "pf_double_costs": 1.241,
+    "beats_hold": 0.0,
+    "neighbours_ok": 1.0,
+    "soft": [
+     "buy_and_hold"
+    ]
+   },
+   "cause": "buy_and_hold"
+  },
+  {
+   "id": "L-c2ecda8",
+   "name": "Buy RSI(3) under 20, above 100-day avg, trail 20-day low",
+   "rules": [
+    "Buy at the next open when the 3-day RSI closes under 20",
+    "only while the price is above its 100-day average",
+    "Sell at the next open after a close below the lowest low of the last 20 days",
+    "Safety stop 3 daily ranges under the entry (never more than 15%)"
+   ],
+   "group": "us_index",
+   "group_name": "US index ETFs",
+   "spec": {
+    "g": "us_index",
+    "e": [
+     "rsi_low",
+     3,
+     20
+    ],
+    "f": [
+     "above_sma",
+     100
+    ],
+    "x": [
+     "trail",
+     20
+    ]
+   },
+   "found": "2026-12-15T00:22:48Z",
+   "stats": {
+    "n": 378,
+    "pf": 1.577,
+    "avg": 0.00781,
+    "t": 2.71,
+    "win": 0.357,
+    "pf_first": 1.596,
+    "pf_second": 1.554,
+    "n_first": 211,
+    "n_second": 167,
+    "markets_ok": 1.0,
+    "pf_double_costs": 1.392,
+    "beats_hold": 0.0,
+    "neighbours_ok": 1.0,
+    "soft": [
+     "buy_and_hold"
+    ]
+   },
+   "cause": "buy_and_hold"
+  },
+  {
+   "id": "L-4952935",
+   "name": "Buy 5 down days, above 200-day avg, stop 3 ATR, 3R target",
+   "rules": [
+    "Buy at the next open when the price has closed lower 5 days in a row",
+    "only while the price is above its 200-day average",
+    "Stop 3 daily ranges under the entry, take profit at 3 times that, or sell after 20 days"
+   ],
+   "group": "real_assets",
+   "group_name": "Gold, oil and bonds",
+   "spec": {
+    "g": "real_assets",
+    "e": [
+     "down_days",
+     5
+    ],
+    "f": [
+     "above_sma",
+     200
+    ],
+    "x": [
+     "atr",
+     3.0,
+     3.0
+    ]
+   },
+   "found": "2026-12-15T00:22:48Z",
+   "stats": {
+    "n": 118,
+    "pf": 2.192,
+    "avg": 0.01429,
+    "t": 2.89,
+    "win": 0.576,
+    "pf_first": 2.181,
+    "pf_second": 2.209,
+    "n_first": 73,
+    "n_second": 45,
+    "markets_ok": 0.8,
+    "pf_double_costs": 1.956,
+    "beats_hold": 0.4,
+    "neighbours_ok": 1.0,
+    "soft": [
+     "buy_and_hold"
+    ]
+   },
+   "cause": "buy_and_hold"
+  },
+  {
+   "id": "L-0cceb5b",
+   "name": "Buy RSI(2) under 15, stop 2 ATR, 3R target",
+   "rules": [
+    "Buy at the next open when the 2-day RSI closes under 15",
+    "Stop 2 daily ranges under the entry, take profit at 3 times that, or sell after 20 days"
+   ],
+   "group": "us_index",
+   "group_name": "US index ETFs",
+   "spec": {
+    "g": "us_index",
+    "e": [
+     "rsi_low",
+     2,
+     15
+    ],
+    "f": [
+     "none"
+    ],
+    "x": [
+     "atr",
+     2.0,
+     3.0
+    ]
+   },
+   "found": "2026-12-15T00:22:48Z",
+   "stats": {
+    "n": 1513,
+    "pf": 1.192,
+    "avg": 0.00364,
+    "t": 2.71,
+    "win": 0.455,
+    "pf_first": 1.179,
+    "pf_second": 1.215,
+    "n_first": 901,
+    "n_second": 612,
+    "markets_ok": 1.0,
+    "pf_double_costs": 1.082,
+    "beats_hold": 0.0,
+    "neighbours_ok": 1.0,
+    "soft": [
+     "buy_and_hold"
+    ]
+   },
+   "cause": "buy_and_hold"
+  },
+  {
+   "id": "L-1b35417",
+   "name": "Buy RSI(3) under 25, above 100-day avg, trail 20-day low",
+   "rules": [
+    "Buy at the next open when the 3-day RSI closes under 25",
+    "only while the price is above its 100-day average",
+    "Sell at the next open after a close below the lowest low of the last 20 days",
+    "Safety stop 3 daily ranges under the entry (never more than 15%)"
+   ],
+   "group": "us_index",
+   "group_name": "US index ETFs",
+   "spec": {
+    "g": "us_index",
+    "e": [
+     "rsi_low",
+     3,
+     25
+    ],
+    "f": [
+     "above_sma",
+     100
+    ],
+    "x": [
+     "trail",
+     20
+    ]
+   },
+   "found": "2026-12-15T00:22:47Z",
+   "stats": {
+    "n": 442,
+    "pf": 1.496,
+    "avg": 0.00733,
+    "t": 2.65,
+    "win": 0.346,
+    "pf_first": 1.469,
+    "pf_second": 1.537,
+    "n_first": 256,
+    "n_second": 186,
+    "markets_ok": 1.0,
+    "pf_double_costs": 1.331,
+    "beats_hold": 0.0,
+    "neighbours_ok": 1.0,
+    "soft": [
+     "buy_and_hold"
+    ]
+   },
+   "cause": "buy_and_hold"
+  },
+  {
+   "id": "L-0827dd5",
+   "name": "Buy RSI(5) under 25, hold 10 days",
+   "rules": [
+    "Buy at the next open when the 5-day RSI closes under 25",
+    "Sell at the open 10 days later",
+    "Safety stop 3 daily ranges under the entry (never more than 15%)"
+   ],
+   "group": "canada",
+   "group_name": "Canadian stocks and ETFs",
+   "spec": {
+    "g": "canada",
+    "e": [
+     "rsi_low",
+     5,
+     25
+    ],
+    "f": [
+     "none"
+    ],
+    "x": [
+     "hold",
+     10
+    ]
+   },
+   "found": "2026-12-15T00:22:46Z",
+   "stats": {
+    "n": 1355,
+    "pf": 1.245,
+    "avg": 0.00428,
+    "t": 2.96,
+    "win": 0.545,
+    "pf_first": 1.293,
+    "pf_second": 1.175,
+    "n_first": 782,
+    "n_second": 573,
+    "markets_ok": 0.83,
+    "pf_double_costs": 1.124,
+    "beats_hold": 0.0,
+    "neighbours_ok": 0.83,
+    "soft": [
+     "buy_and_hold"
+    ]
+   },
+   "cause": "buy_and_hold"
+  },
+  {
+   "id": "L-2326471",
+   "name": "Buy RSI(2) under 20, above 200-day avg, hold 20 days",
+   "rules": [
+    "Buy at the next open when the 2-day RSI closes under 20",
+    "only while the price is above its 200-day average",
+    "Sell at the open 20 days later",
+    "Safety stop 3 daily ranges under the entry (never more than 15%)"
+   ],
+   "group": "canada",
+   "group_name": "Canadian stocks and ETFs",
+   "spec": {
+    "g": "canada",
+    "e": [
+     "rsi_low",
+     2,
+     20
+    ],
+    "f": [
+     "above_sma",
+     200
+    ],
+    "x": [
+     "hold",
+     20
+    ]
+   },
+   "found": "2026-12-15T00:22:46Z",
+   "stats": {
+    "n": 1374,
+    "pf": 1.403,
+    "avg": 0.00713,
+    "t": 5.03,
+    "win": 0.549,
+    "pf_first": 1.553,
+    "pf_second": 1.177,
+    "n_first": 840,
+    "n_second": 534,
+    "markets_ok": 1.0,
+    "pf_double_costs": 1.276,
+    "beats_hold": 0.0,
+    "neighbours_ok": 1.0,
+    "soft": [
+     "buy_and_hold"
+    ]
+   },
+   "cause": "buy_and_hold"
+  },
+  {
+   "id": "L-3a4a48a",
+   "name": "Buy RSI(2) under 25, stop 3 ATR, 3R target",
+   "rules": [
+    "Buy at the next open when the 2-day RSI closes under 25",
+    "Stop 3 daily ranges under the entry, take profit at 3 times that, or sell after 20 days"
+   ],
+   "group": "us_sector",
+   "group_name": "US sector ETFs",
+   "spec": {
+    "g": "us_sector",
+    "e": [
+     "rsi_low",
+     2,
+     25
+    ],
+    "f": [
+     "none"
+    ],
+    "x": [
+     "atr",
+     3.0,
+     3.0
+    ]
+   },
+   "found": "2026-12-15T00:22:45Z",
+   "stats": {
+    "n": 2990,
+    "pf": 1.2,
+    "avg": 0.00417,
+    "t": 3.86,
+    "win": 0.529,
+    "pf_first": 1.139,
+    "pf_second": 1.305,
+    "n_first": 1800,
+    "n_second": 1190,
+    "markets_ok": 1.0,
+    "pf_double_costs": 1.099,
+    "beats_hold": 0.0,
+    "neighbours_ok": 1.0,
+    "soft": [
+     "buy_and_hold"
+    ]
+   },
+   "cause": "buy_and_hold"
+  },
+  {
+   "id": "L-2fec575",
+   "name": "Buy RSI(3) under 25, stop 1.5 ATR, 3R target",
+   "rules": [
+    "Buy at the next open when the 3-day RSI closes under 25",
+    "Stop 1.5 daily ranges under the entry, take profit at 3 times that, or sell after 20 days"
+   ],
+   "group": "us_sector",
+   "group_name": "US sector ETFs",
+   "spec": {
+    "g": "us_sector",
+    "e": [
+     "rsi_low",
+     3,
+     25
+    ],
+    "f": [
+     "none"
+    ],
+    "x": [
+     "atr",
+     1.5,
+     3.0
+    ]
+   },
+   "found": "2026-12-15T00:22:45Z",
+   "stats": {
+    "n": 3713,
+    "pf": 1.152,
+    "avg": 0.00282,
+    "t": 3.34,
+    "win": 0.384,
+    "pf_first": 1.122,
+    "pf_second": 1.205,
+    "n_first": 2251,
+    "n_second": 1462,
+    "markets_ok": 1.0,
+    "pf_double_costs": 1.041,
+    "beats_hold": 0.0,
+    "neighbours_ok": 1.0,
+    "soft": [
+     "buy_and_hold"
+    ]
+   },
+   "cause": "buy_and_hold"
+  },
+  {
+   "id": "L-50e6917",
+   "name": "Buy RSI(3) under 20, above 50-day avg, stop 3 ATR, 2R target",
+   "rules": [
+    "Buy at the next open when the 3-day RSI closes under 20",
+    "only while the price is above its 50-day average",
+    "Stop 3 daily ranges under the entry, take profit at 2 times that, or sell after 20 days"
+   ],
+   "group": "us_index",
+   "group_name": "US index ETFs",
+   "spec": {
+    "g": "us_index",
+    "e": [
+     "rsi_low",
+     3,
+     20
+    ],
+    "f": [
+     "above_sma",
+     50
+    ],
+    "x": [
+     "atr",
+     3.0,
+     2.0
+    ]
+   },
+   "found": "2026-12-15T00:22:45Z",
+   "stats": {
+    "n": 408,
+    "pf": 1.453,
+    "avg": 0.00615,
+    "t": 3.09,
+    "win": 0.571,
+    "pf_first": 1.682,
+    "pf_second": 1.179,
+    "n_first": 227,
+    "n_second": 181,
+    "markets_ok": 1.0,
+    "pf_double_costs": 1.287,
+    "beats_hold": 0.0,
+    "neighbours_ok": 1.0,
+    "soft": [
+     "buy_and_hold"
+    ]
+   },
+   "cause": "buy_and_hold"
+  },
+  {
+   "id": "L-4ecbcac",
+   "name": "Buy RSI(2) under 30, above 50-day avg, hold 10 days",
+   "rules": [
+    "Buy at the next open when the 2-day RSI closes under 30",
+    "only while the price is above its 50-day average",
+    "Sell at the open 10 days later",
+    "Safety stop 3 daily ranges under the entry (never more than 15%)"
+   ],
+   "group": "us_index",
+   "group_name": "US index ETFs",
+   "spec": {
+    "g": "us_index",
+    "e": [
+     "rsi_low",
+     2,
+     30
+    ],
+    "f": [
+     "above_sma",
+     50
+    ],
+    "x": [
+     "hold",
+     10
+    ]
+   },
+   "found": "2026-12-15T00:22:44Z",
+   "stats": {
+    "n": 1215,
+    "pf": 1.245,
+    "avg": 0.00274,
+    "t": 3.0,
+    "win": 0.56,
+    "pf_first": 1.253,
+    "pf_second": 1.234,
+    "n_first": 708,
+    "n_second": 507,
+    "markets_ok": 1.0,
+    "pf_double_costs": 1.061,
+    "beats_hold": 0.0,
+    "neighbours_ok": 0.8,
+    "soft": [
+     "buy_and_hold"
+    ]
+   },
+   "cause": "buy_and_hold"
+  },
+  {
+   "id": "L-c395e5a",
+   "name": "Buy RSI(2) under 15, hold 10 days",
+   "rules": [
+    "Buy at the next open when the 2-day RSI closes under 15",
+    "Sell at the open 10 days later",
+    "Safety stop 3 daily ranges under the entry (never more than 15%)"
+   ],
+   "group": "us_index",
+   "group_name": "US index ETFs",
+   "spec": {
+    "g": "us_index",
+    "e": [
+     "rsi_low",
+     2,
+     15
+    ],
+    "f": [
+     "none"
+    ],
+    "x": [
+     "hold",
+     10
+    ]
+   },
+   "found": "2026-12-15T00:22:42Z",
+   "stats": {
+    "n": 1670,
+    "pf": 1.26,
+    "avg": 0.00376,
+    "t": 3.56,
+    "win": 0.57,
+    "pf_first": 1.181,
+    "pf_second": 1.4,
+    "n_first": 1015,
+    "n_second": 655,
+    "markets_ok": 1.0,
+    "pf_double_costs": 1.115,
+    "beats_hold": 0.0,
+    "neighbours_ok": 1.0,
+    "soft": [
+     "buy_and_hold"
+    ]
+   },
+   "cause": "buy_and_hold"
+  },
+  {
+   "id": "L-c632413",
+   "name": "Buy RSI(2) under 5, above 50-day avg, hold 5 days",
+   "rules": [
+    "Buy at the next open when the 2-day RSI closes under 5",
+    "only while the price is above its 50-day average",
+    "Sell at the open 5 days later",
+    "Safety stop 3 daily ranges under the entry (never more than 15%)"
+   ],
+   "group": "us_sector",
+   "group_name": "US sector ETFs",
+   "spec": {
+    "g": "us_sector",
+    "e": [
+     "rsi_low",
+     2,
+     5
+    ],
+    "f": [
+     "above_sma",
+     50
+    ],
+    "x": [
+     "hold",
+     5
+    ]
+   },
+   "found": "2026-12-15T00:22:42Z",
+   "stats": {
+    "n": 480,
+    "pf": 1.455,
+    "avg": 0.0037,
+    "t": 3.15,
+    "win": 0.606,
+    "pf_first": 1.735,
+    "pf_second": 1.158,
+    "n_first": 267,
+    "n_second": 213,
+    "markets_ok": 0.78,
+    "pf_double_costs": 1.189,
+    "beats_hold": 0.0,
+    "neighbours_ok": 0.8,
+    "soft": [
+     "buy_and_hold"
+    ]
+   },
+   "cause": "buy_and_hold"
+  },
+  {
+   "id": "L-bb49f07",
+   "name": "Buy RSI(2) under 30, above 100-day avg, stop 2 ATR, 3R target",
+   "rules": [
+    "Buy at the next open when the 2-day RSI closes under 30",
+    "only while the price is above its 100-day average",
+    "Stop 2 daily ranges under the entry, take profit at 3 times that, or sell after 20 days"
+   ],
+   "group": "us_index",
+   "group_name": "US index ETFs",
+   "spec": {
+    "g": "us_index",
+    "e": [
+     "rsi_low",
+     2,
+     30
+    ],
+    "f": [
+     "above_sma",
+     100
+    ],
+    "x": [
+     "atr",
+     2.0,
+     3.0
+    ]
+   },
+   "found": "2026-12-15T00:22:41Z",
+   "stats": {
+    "n": 1100,
+    "pf": 1.199,
+    "avg": 0.00286,
+    "t": 2.55,
+    "win": 0.45,
+    "pf_first": 1.147,
+    "pf_second": 1.273,
+    "n_first": 612,
+    "n_second": 488,
+    "markets_ok": 1.0,
+    "pf_double_costs": 1.055,
+    "beats_hold": 0.0,
+    "neighbours_ok": 1.0,
+    "soft": [
+     "buy_and_hold"
+    ]
+   },
+   "cause": "buy_and_hold"
+  },
+  {
+   "id": "L-5777d17",
+   "name": "Buy RSI(3) under 25, above 50-day avg, hold 10 days",
+   "rules": [
+    "Buy at the next open when the 3-day RSI closes under 25",
+    "only while the price is above its 50-day average",
+    "Sell at the open 10 days later",
+    "Safety stop 3 daily ranges under the entry (never more than 15%)"
+   ],
+   "group": "us_index",
+   "group_name": "US index ETFs",
+   "spec": {
+    "g": "us_index",
+    "e": [
+     "rsi_low",
+     3,
+     25
+    ],
+    "f": [
+     "above_sma",
+     50
+    ],
+    "x": [
+     "hold",
+     10
+    ]
+   },
+   "found": "2026-12-15T00:22:41Z",
+   "stats": {
+    "n": 675,
+    "pf": 1.435,
+    "avg": 0.00461,
+    "t": 3.67,
+    "win": 0.578,
+    "pf_first": 1.612,
+    "pf_second": 1.236,
+    "n_first": 388,
+    "n_second": 287,
+    "markets_ok": 1.0,
+    "pf_double_costs": 1.228,
+    "beats_hold": 0.25,
+    "neighbours_ok": 1.0,
+    "soft": [
+     "buy_and_hold"
+    ]
+   },
+   "cause": "buy_and_hold"
+  },
+  {
+   "id": "L-97d3d37",
+   "name": "Buy RSI(5) under 25, above 50-day avg, stop 3 ATR, 2R target",
+   "rules": [
+    "Buy at the next open when the 5-day RSI closes under 25",
+    "only while the price is above its 50-day average",
+    "Stop 3 daily ranges under the entry, take profit at 2 times that, or sell after 20 days"
+   ],
+   "group": "us_sector",
+   "group_name": "US sector ETFs",
+   "spec": {
+    "g": "us_sector",
+    "e": [
+     "rsi_low",
+     5,
+     25
+    ],
+    "f": [
+     "above_sma",
+     50
+    ],
+    "x": [
+     "atr",
+     3.0,
+     2.0
+    ]
+   },
+   "found": "2026-12-15T00:22:41Z",
+   "stats": {
+    "n": 325,
+    "pf": 1.439,
+    "avg": 0.00682,
+    "t": 2.7,
+    "win": 0.545,
+    "pf_first": 1.881,
+    "pf_second": 1.076,
+    "n_first": 174,
+    "n_second": 151,
+    "markets_ok": 0.78,
+    "pf_double_costs": 1.293,
+    "beats_hold": 0.0,
+    "neighbours_ok": 0.75,
+    "soft": [
+     "buy_and_hold"
+    ]
+   },
+   "cause": "buy_and_hold"
+  },
+  {
+   "id": "L-cdf19f0",
+   "name": "Buy RSI(2) under 10, hold 5 days",
+   "rules": [
+    "Buy at the next open when the 2-day RSI closes under 10",
+    "Sell at the open 5 days later",
+    "Safety stop 3 daily ranges under the entry (never more than 15%)"
+   ],
+   "group": "us_index",
+   "group_name": "US index ETFs",
+   "spec": {
+    "g": "us_index",
+    "e": [
+     "rsi_low",
+     2,
+     10
+    ],
+    "f": [
+     "none"
+    ],
+    "x": [
+     "hold",
+     5
+    ]
+   },
+   "found": "2026-12-15T00:22:40Z",
+   "stats": {
+    "n": 1521,
+    "pf": 1.23,
+    "avg": 0.0025,
+    "t": 2.88,
+    "win": 0.56,
+    "pf_first": 1.302,
+    "pf_second": 1.115,
+    "n_first": 936,
+    "n_second": 585,
+    "markets_ok": 1.0,
+    "pf_double_costs": 1.042,
+    "beats_hold": 0.0,
+    "neighbours_ok": 1.0,
+    "soft": [
+     "buy_and_hold"
+    ]
+   },
+   "cause": "buy_and_hold"
+  },
+  {
+   "id": "L-f445dbc",
+   "name": "Buy RSI(2) under 15, above 200-day avg, stop 3 ATR, 1R target",
+   "rules": [
+    "Buy at the next open when the 2-day RSI closes under 15",
+    "only while the price is above its 200-day average",
+    "Stop 3 daily ranges under the entry, take profit at 1 times that, or sell after 20 days"
+   ],
+   "group": "us_sector",
+   "group_name": "US sector ETFs",
+   "spec": {
+    "g": "us_sector",
+    "e": [
+     "rsi_low",
+     2,
+     15
+    ],
+    "f": [
+     "above_sma",
+     200
+    ],
+    "x": [
+     "atr",
+     3.0,
+     1.0
+    ]
+   },
+   "found": "2026-12-15T00:22:39Z",
+   "stats": {
+    "n": 1820,
+    "pf": 1.237,
+    "avg": 0.00365,
+    "t": 3.95,
+    "win": 0.57,
+    "pf_first": 1.277,
+    "pf_second": 1.185,
+    "n_first": 1036,
+    "n_second": 784,
+    "markets_ok": 1.0,
+    "pf_double_costs": 1.101,
+    "beats_hold": 0.0,
+    "neighbours_ok": 1.0,
+    "soft": [
+     "buy_and_hold"
+    ]
+   },
+   "cause": "buy_and_hold"
+  },
+  {
+   "id": "L-38669fc",
+   "name": "Buy 5 down days, above 200-day avg, stop 2 ATR, 3R target",
+   "rules": [
+    "Buy at the next open when the price has closed lower 5 days in a row",
+    "only while the price is above its 200-day average",
+    "Stop 2 daily ranges under the entry, take profit at 3 times that, or sell after 20 days"
+   ],
+   "group": "real_assets",
+   "group_name": "Gold, oil and bonds",
+   "spec": {
+    "g": "real_assets",
+    "e": [
+     "down_days",
+     5
+    ],
+    "f": [
+     "above_sma",
+     200
+    ],
+    "x": [
+     "atr",
+     2.0,
+     3.0
+    ]
+   },
+   "found": "2026-12-15T00:22:38Z",
+   "stats": {
+    "n": 120,
+    "pf": 2.025,
+    "avg": 0.01225,
+    "t": 2.74,
+    "win": 0.533,
+    "pf_first": 1.973,
+    "pf_second": 2.111,
+    "n_first": 74,
+    "n_second": 46,
+    "markets_ok": 0.8,
+    "pf_double_costs": 1.794,
+    "beats_hold": 0.4,
+    "neighbours_ok": 1.0,
+    "soft": [
+     "buy_and_hold"
+    ]
+   },
+   "cause": "buy_and_hold"
+  },
+  {
+   "id": "L-709ef4a",
+   "name": "Buy RSI(5) under 20, above 100-day avg, stop 3 ATR, 2R target",
+   "rules": [
+    "Buy at the next open when the 5-day RSI closes under 20",
+    "only while the price is above its 100-day average",
+    "Stop 3 daily ranges under the entry, take profit at 2 times that, or sell after 20 days"
+   ],
+   "group": "us_index",
+   "group_name": "US index ETFs",
+   "spec": {
+    "g": "us_index",
+    "e": [
+     "rsi_low",
+     5,
+     20
+    ],
+    "f": [
+     "above_sma",
+     100
+    ],
+    "x": [
+     "atr",
+     3.0,
+     2.0
+    ]
+   },
+   "found": "2026-12-15T00:22:38Z",
+   "stats": {
+    "n": 171,
+    "pf": 1.565,
+    "avg": 0.00784,
+    "t": 2.51,
+    "win": 0.596,
+    "pf_first": 1.473,
+    "pf_second": 1.66,
+    "n_first": 83,
+    "n_second": 88,
+    "markets_ok": 1.0,
+    "pf_double_costs": 1.397,
+    "beats_hold": 0.0,
+    "neighbours_ok": 0.89,
+    "soft": [
+     "buy_and_hold"
+    ]
+   },
+   "cause": "buy_and_hold"
+  },
+  {
+   "id": "L-b3ac40c",
+   "name": "Buy RSI(3) under 25, stop 3 ATR, 2R target",
+   "rules": [
+    "Buy at the next open when the 3-day RSI closes under 25",
+    "Stop 3 daily ranges under the entry, take profit at 2 times that, or sell after 20 days"
+   ],
+   "group": "us_sector",
+   "group_name": "US sector ETFs",
+   "spec": {
+    "g": "us_sector",
+    "e": [
+     "rsi_low",
+     3,
+     25
+    ],
+    "f": [
+     "none"
+    ],
+    "x": [
+     "atr",
+     3.0,
+     2.0
+    ]
+   },
+   "found": "2026-12-15T00:22:37Z",
+   "stats": {
+    "n": 2558,
+    "pf": 1.216,
+    "avg": 0.00465,
+    "t": 3.86,
+    "win": 0.528,
+    "pf_first": 1.147,
+    "pf_second": 1.333,
+    "n_first": 1529,
+    "n_second": 1029,
+    "markets_ok": 1.0,
+    "pf_double_costs": 1.118,
+    "beats_hold": 0.0,
+    "neighbours_ok": 1.0,
+    "soft": [
+     "buy_and_hold"
+    ]
+   },
+   "cause": "buy_and_hold"
+  },
+  {
+   "id": "L-583578d",
+   "name": "Buy RSI(3) under 25, above 200-day avg, stop 2 ATR, 2R target",
+   "rules": [
+    "Buy at the next open when the 3-day RSI closes under 25",
+    "only while the price is above its 200-day average",
+    "Stop 2 daily ranges under the entry, take profit at 2 times that, or sell after 20 days"
+   ],
+   "group": "us_sector",
+   "group_name": "US sector ETFs",
+   "spec": {
+    "g": "us_sector",
+    "e": [
+     "rsi_low",
+     3,
+     25
+    ],
+    "f": [
+     "above_sma",
+     200
+    ],
+    "x": [
+     "atr",
+     2.0,
+     2.0
+    ]
+   },
+   "found": "2026-12-15T00:22:37Z",
+   "stats": {
+    "n": 1904,
+    "pf": 1.245,
+    "avg": 0.00376,
+    "t": 4.13,
+    "win": 0.471,
+    "pf_first": 1.2,
+    "pf_second": 1.308,
+    "n_first": 1085,
+    "n_second": 819,
+    "markets_ok": 1.0,
+    "pf_double_costs": 1.107,
+    "beats_hold": 0.11,
+    "neighbours_ok": 1.0,
+    "soft": [
+     "buy_and_hold"
+    ]
+   },
+   "cause": "buy_and_hold"
+  },
+  {
    "id": "L-e27f665",
    "name": "Buy RSI(2) under 5, above 200-day avg, stop 3 ATR, 1R target",
    "rules": [
@@ -16145,1286 +17421,6 @@
     ]
    },
    "cause": "buy_and_hold"
-  },
-  {
-   "id": "L-a9f9011",
-   "name": "Buy RSI(3) under 10, stop 3 ATR, 2R target",
-   "rules": [
-    "Buy at the next open when the 3-day RSI closes under 10",
-    "Stop 3 daily ranges under the entry, take profit at 2 times that, or sell after 20 days"
-   ],
-   "group": "us_sector",
-   "group_name": "US sector ETFs",
-   "spec": {
-    "g": "us_sector",
-    "e": [
-     "rsi_low",
-     3,
-     10
-    ],
-    "f": [
-     "none"
-    ],
-    "x": [
-     "atr",
-     3.0,
-     2.0
-    ]
-   },
-   "found": "2026-12-14T22:22:53Z",
-   "stats": {
-    "n": 1138,
-    "pf": 1.261,
-    "avg": 0.006,
-    "t": 3.1,
-    "win": 0.537,
-    "pf_first": 1.227,
-    "pf_second": 1.322,
-    "n_first": 669,
-    "n_second": 469,
-    "markets_ok": 1.0,
-    "pf_double_costs": 1.167,
-    "beats_hold": 0.0,
-    "neighbours_ok": 1.0,
-    "soft": [
-     "buy_and_hold"
-    ]
-   },
-   "cause": "buy_and_hold"
-  },
-  {
-   "id": "L-233357d",
-   "name": "Buy RSI(2) under 20, above 200-day avg, stop 2 ATR, 3R target",
-   "rules": [
-    "Buy at the next open when the 2-day RSI closes under 20",
-    "only while the price is above its 200-day average",
-    "Stop 2 daily ranges under the entry, take profit at 3 times that, or sell after 20 days"
-   ],
-   "group": "us_index",
-   "group_name": "US index ETFs",
-   "spec": {
-    "g": "us_index",
-    "e": [
-     "rsi_low",
-     2,
-     20
-    ],
-    "f": [
-     "above_sma",
-     200
-    ],
-    "x": [
-     "atr",
-     2.0,
-     3.0
-    ]
-   },
-   "found": "2026-12-14T22:22:53Z",
-   "stats": {
-    "n": 1083,
-    "pf": 1.256,
-    "avg": 0.00372,
-    "t": 3.13,
-    "win": 0.454,
-    "pf_first": 1.167,
-    "pf_second": 1.387,
-    "n_first": 601,
-    "n_second": 482,
-    "markets_ok": 0.75,
-    "pf_double_costs": 1.11,
-    "beats_hold": 0.0,
-    "neighbours_ok": 1.0,
-    "soft": [
-     "buy_and_hold"
-    ]
-   },
-   "cause": "buy_and_hold"
-  },
-  {
-   "id": "L-86dd208",
-   "name": "Buy RSI(2) under 10, above 100-day avg, hold 20 days",
-   "rules": [
-    "Buy at the next open when the 2-day RSI closes under 10",
-    "only while the price is above its 100-day average",
-    "Sell at the open 20 days later",
-    "Safety stop 3 daily ranges under the entry (never more than 15%)"
-   ],
-   "group": "us_index",
-   "group_name": "US index ETFs",
-   "spec": {
-    "g": "us_index",
-    "e": [
-     "rsi_low",
-     2,
-     10
-    ],
-    "f": [
-     "above_sma",
-     100
-    ],
-    "x": [
-     "hold",
-     20
-    ]
-   },
-   "found": "2026-12-14T22:22:52Z",
-   "stats": {
-    "n": 546,
-    "pf": 1.353,
-    "avg": 0.00505,
-    "t": 2.85,
-    "win": 0.553,
-    "pf_first": 1.485,
-    "pf_second": 1.191,
-    "n_first": 298,
-    "n_second": 248,
-    "markets_ok": 1.0,
-    "pf_double_costs": 1.2,
-    "beats_hold": 0.25,
-    "neighbours_ok": 1.0,
-    "soft": [
-     "buy_and_hold"
-    ]
-   },
-   "cause": "buy_and_hold"
-  },
-  {
-   "id": "L-b23bf95",
-   "name": "Buy RSI(2) under 30, out on RSI(5) over 80",
-   "rules": [
-    "Buy at the next open when the 2-day RSI closes under 30",
-    "Sell at the next open after the 5-day RSI closes over 80 (or after 20 days)",
-    "Safety stop 3 daily ranges under the entry (never more than 15%)"
-   ],
-   "group": "us_sector",
-   "group_name": "US sector ETFs",
-   "spec": {
-    "g": "us_sector",
-    "e": [
-     "rsi_low",
-     2,
-     30
-    ],
-    "f": [
-     "none"
-    ],
-    "x": [
-     "rsi_high",
-     5,
-     80
-    ]
-   },
-   "found": "2026-12-14T22:22:52Z",
-   "stats": {
-    "n": 3525,
-    "pf": 1.196,
-    "avg": 0.00379,
-    "t": 4.12,
-    "win": 0.571,
-    "pf_first": 1.132,
-    "pf_second": 1.303,
-    "n_first": 2093,
-    "n_second": 1432,
-    "markets_ok": 1.0,
-    "pf_double_costs": 1.089,
-    "beats_hold": 0.0,
-    "neighbours_ok": 1.0,
-    "soft": [
-     "buy_and_hold"
-    ]
-   },
-   "cause": "buy_and_hold"
-  },
-  {
-   "id": "L-6ce9f1f",
-   "name": "Buy RSI(3) under 15, out on RSI(5) over 65",
-   "rules": [
-    "Buy at the next open when the 3-day RSI closes under 15",
-    "Sell at the next open after the 5-day RSI closes over 65 (or after 20 days)",
-    "Safety stop 3 daily ranges under the entry (never more than 15%)"
-   ],
-   "group": "us_sector",
-   "group_name": "US sector ETFs",
-   "spec": {
-    "g": "us_sector",
-    "e": [
-     "rsi_low",
-     3,
-     15
-    ],
-    "f": [
-     "none"
-    ],
-    "x": [
-     "rsi_high",
-     5,
-     65
-    ]
-   },
-   "found": "2026-12-14T22:22:52Z",
-   "stats": {
-    "n": 2010,
-    "pf": 1.173,
-    "avg": 0.00324,
-    "t": 2.77,
-    "win": 0.648,
-    "pf_first": 1.125,
-    "pf_second": 1.264,
-    "n_first": 1204,
-    "n_second": 806,
-    "markets_ok": 0.89,
-    "pf_double_costs": 1.064,
-    "beats_hold": 0.0,
-    "neighbours_ok": 1.0,
-    "soft": [
-     "buy_and_hold"
-    ]
-   },
-   "cause": "buy_and_hold"
-  },
-  {
-   "id": "L-a9bb0a1",
-   "name": "Buy RSI(3) under 30, stop 1.5 ATR, 3R target",
-   "rules": [
-    "Buy at the next open when the 3-day RSI closes under 30",
-    "Stop 1.5 daily ranges under the entry, take profit at 3 times that, or sell after 20 days"
-   ],
-   "group": "us_sector",
-   "group_name": "US sector ETFs",
-   "spec": {
-    "g": "us_sector",
-    "e": [
-     "rsi_low",
-     3,
-     30
-    ],
-    "f": [
-     "none"
-    ],
-    "x": [
-     "atr",
-     1.5,
-     3.0
-    ]
-   },
-   "found": "2026-12-14T22:22:51Z",
-   "stats": {
-    "n": 4037,
-    "pf": 1.119,
-    "avg": 0.00221,
-    "t": 2.78,
-    "win": 0.383,
-    "pf_first": 1.082,
-    "pf_second": 1.187,
-    "n_first": 2450,
-    "n_second": 1587,
-    "markets_ok": 0.89,
-    "pf_double_costs": 1.01,
-    "beats_hold": 0.0,
-    "neighbours_ok": 0.8,
-    "soft": [
-     "buy_and_hold"
-    ]
-   },
-   "cause": "buy_and_hold"
-  },
-  {
-   "id": "L-ff73867",
-   "name": "Buy RSI(2) under 10, above 50-day avg, hold 10 days",
-   "rules": [
-    "Buy at the next open when the 2-day RSI closes under 10",
-    "only while the price is above its 50-day average",
-    "Sell at the open 10 days later",
-    "Safety stop 3 daily ranges under the entry (never more than 15%)"
-   ],
-   "group": "canada",
-   "group_name": "Canadian stocks and ETFs",
-   "spec": {
-    "g": "canada",
-    "e": [
-     "rsi_low",
-     2,
-     10
-    ],
-    "f": [
-     "above_sma",
-     50
-    ],
-    "x": [
-     "hold",
-     10
-    ]
-   },
-   "found": "2026-12-14T22:22:50Z",
-   "stats": {
-    "n": 844,
-    "pf": 1.486,
-    "avg": 0.00603,
-    "t": 4.31,
-    "win": 0.578,
-    "pf_first": 1.643,
-    "pf_second": 1.239,
-    "n_first": 520,
-    "n_second": 324,
-    "markets_ok": 1.0,
-    "pf_double_costs": 1.303,
-    "beats_hold": 0.0,
-    "neighbours_ok": 1.0,
-    "soft": [
-     "buy_and_hold"
-    ]
-   },
-   "cause": "buy_and_hold"
-  },
-  {
-   "id": "L-bea4d70",
-   "name": "Buy RSI(3) under 20, above 200-day avg, stop 1.5 ATR, 2R target",
-   "rules": [
-    "Buy at the next open when the 3-day RSI closes under 20",
-    "only while the price is above its 200-day average",
-    "Stop 1.5 daily ranges under the entry, take profit at 2 times that, or sell after 20 days"
-   ],
-   "group": "us_sector",
-   "group_name": "US sector ETFs",
-   "spec": {
-    "g": "us_sector",
-    "e": [
-     "rsi_low",
-     3,
-     20
-    ],
-    "f": [
-     "above_sma",
-     200
-    ],
-    "x": [
-     "atr",
-     1.5,
-     2.0
-    ]
-   },
-   "found": "2026-12-14T22:22:50Z",
-   "stats": {
-    "n": 1859,
-    "pf": 1.191,
-    "avg": 0.00257,
-    "t": 3.33,
-    "win": 0.427,
-    "pf_first": 1.187,
-    "pf_second": 1.196,
-    "n_first": 1059,
-    "n_second": 800,
-    "markets_ok": 1.0,
-    "pf_double_costs": 1.039,
-    "beats_hold": 0.0,
-    "neighbours_ok": 1.0,
-    "soft": [
-     "buy_and_hold"
-    ]
-   },
-   "cause": "buy_and_hold"
-  },
-  {
-   "id": "L-6a8ac94",
-   "name": "Buy RSI(2) under 10, above 50-day avg, stop 1.5 ATR, 1R target",
-   "rules": [
-    "Buy at the next open when the 2-day RSI closes under 10",
-    "only while the price is above its 50-day average",
-    "Stop 1.5 daily ranges under the entry, take profit at 1 times that, or sell after 20 days"
-   ],
-   "group": "us_index",
-   "group_name": "US index ETFs",
-   "spec": {
-    "g": "us_index",
-    "e": [
-     "rsi_low",
-     2,
-     10
-    ],
-    "f": [
-     "above_sma",
-     50
-    ],
-    "x": [
-     "atr",
-     1.5,
-     1.0
-    ]
-   },
-   "found": "2026-12-14T22:22:49Z",
-   "stats": {
-    "n": 638,
-    "pf": 1.287,
-    "avg": 0.00245,
-    "t": 2.83,
-    "win": 0.594,
-    "pf_first": 1.492,
-    "pf_second": 1.032,
-    "n_first": 367,
-    "n_second": 271,
-    "markets_ok": 1.0,
-    "pf_double_costs": 1.048,
-    "beats_hold": 0.25,
-    "neighbours_ok": 0.67,
-    "soft": [
-     "buy_and_hold"
-    ]
-   },
-   "cause": "buy_and_hold"
-  },
-  {
-   "id": "L-a4c906f",
-   "name": "Buy RSI(5) under 25, above 200-day avg, stop 1.5 ATR, 3R target",
-   "rules": [
-    "Buy at the next open when the 5-day RSI closes under 25",
-    "only while the price is above its 200-day average",
-    "Stop 1.5 daily ranges under the entry, take profit at 3 times that, or sell after 20 days"
-   ],
-   "group": "us_index",
-   "group_name": "US index ETFs",
-   "spec": {
-    "g": "us_index",
-    "e": [
-     "rsi_low",
-     5,
-     25
-    ],
-    "f": [
-     "above_sma",
-     200
-    ],
-    "x": [
-     "atr",
-     1.5,
-     3.0
-    ]
-   },
-   "found": "2026-12-14T22:22:48Z",
-   "stats": {
-    "n": 561,
-    "pf": 1.39,
-    "avg": 0.00517,
-    "t": 3.22,
-    "win": 0.389,
-    "pf_first": 1.328,
-    "pf_second": 1.464,
-    "n_first": 293,
-    "n_second": 268,
-    "markets_ok": 1.0,
-    "pf_double_costs": 1.219,
-    "beats_hold": 0.0,
-    "neighbours_ok": 0.86,
-    "soft": [
-     "buy_and_hold"
-    ]
-   },
-   "cause": "buy_and_hold"
-  },
-  {
-   "id": "L-741fde9",
-   "name": "Buy RSI(2) under 25, hold 10 days",
-   "rules": [
-    "Buy at the next open when the 2-day RSI closes under 25",
-    "Sell at the open 10 days later",
-    "Safety stop 3 daily ranges under the entry (never more than 15%)"
-   ],
-   "group": "us_index",
-   "group_name": "US index ETFs",
-   "spec": {
-    "g": "us_index",
-    "e": [
-     "rsi_low",
-     2,
-     25
-    ],
-    "f": [
-     "none"
-    ],
-    "x": [
-     "hold",
-     10
-    ]
-   },
-   "found": "2026-12-14T22:22:48Z",
-   "stats": {
-    "n": 2050,
-    "pf": 1.23,
-    "avg": 0.00321,
-    "t": 3.57,
-    "win": 0.572,
-    "pf_first": 1.153,
-    "pf_second": 1.364,
-    "n_first": 1238,
-    "n_second": 812,
-    "markets_ok": 1.0,
-    "pf_double_costs": 1.081,
-    "beats_hold": 0.0,
-    "neighbours_ok": 1.0,
-    "soft": [
-     "buy_and_hold"
-    ]
-   },
-   "cause": "buy_and_hold"
-  },
-  {
-   "id": "L-d017db8",
-   "name": "Buy RSI(2) under 10, above 200-day avg, stop 1.5 ATR, 2R target",
-   "rules": [
-    "Buy at the next open when the 2-day RSI closes under 10",
-    "only while the price is above its 200-day average",
-    "Stop 1.5 daily ranges under the entry, take profit at 2 times that, or sell after 20 days"
-   ],
-   "group": "us_sector",
-   "group_name": "US sector ETFs",
-   "spec": {
-    "g": "us_sector",
-    "e": [
-     "rsi_low",
-     2,
-     10
-    ],
-    "f": [
-     "above_sma",
-     200
-    ],
-    "x": [
-     "atr",
-     1.5,
-     2.0
-    ]
-   },
-   "found": "2026-12-14T22:22:47Z",
-   "stats": {
-    "n": 1902,
-    "pf": 1.176,
-    "avg": 0.00237,
-    "t": 3.1,
-    "win": 0.423,
-    "pf_first": 1.158,
-    "pf_second": 1.199,
-    "n_first": 1079,
-    "n_second": 823,
-    "markets_ok": 1.0,
-    "pf_double_costs": 1.025,
-    "beats_hold": 0.0,
-    "neighbours_ok": 0.86,
-    "soft": [
-     "buy_and_hold"
-    ]
-   },
-   "cause": "buy_and_hold"
-  },
-  {
-   "id": "L-f296b30",
-   "name": "Buy RSI(2) under 10, above 200-day avg, stop 3 ATR, 3R target",
-   "rules": [
-    "Buy at the next open when the 2-day RSI closes under 10",
-    "only while the price is above its 200-day average",
-    "Stop 3 daily ranges under the entry, take profit at 3 times that, or sell after 20 days"
-   ],
-   "group": "us_sector",
-   "group_name": "US sector ETFs",
-   "spec": {
-    "g": "us_sector",
-    "e": [
-     "rsi_low",
-     2,
-     10
-    ],
-    "f": [
-     "above_sma",
-     200
-    ],
-    "x": [
-     "atr",
-     3.0,
-     3.0
-    ]
-   },
-   "found": "2026-12-14T22:22:46Z",
-   "stats": {
-    "n": 1344,
-    "pf": 1.284,
-    "avg": 0.00465,
-    "t": 3.78,
-    "win": 0.533,
-    "pf_first": 1.258,
-    "pf_second": 1.318,
-    "n_first": 753,
-    "n_second": 591,
-    "markets_ok": 1.0,
-    "pf_double_costs": 1.153,
-    "beats_hold": 0.11,
-    "neighbours_ok": 1.0,
-    "soft": [
-     "buy_and_hold"
-    ]
-   },
-   "cause": "buy_and_hold"
-  },
-  {
-   "id": "L-ae64fc8",
-   "name": "Buy RSI(2) under 5, above 50-day avg, hold 5 days",
-   "rules": [
-    "Buy at the next open when the 2-day RSI closes under 5",
-    "only while the price is above its 50-day average",
-    "Sell at the open 5 days later",
-    "Safety stop 3 daily ranges under the entry (never more than 15%)"
-   ],
-   "group": "us_index",
-   "group_name": "US index ETFs",
-   "spec": {
-    "g": "us_index",
-    "e": [
-     "rsi_low",
-     2,
-     5
-    ],
-    "f": [
-     "above_sma",
-     50
-    ],
-    "x": [
-     "hold",
-     5
-    ]
-   },
-   "found": "2026-12-14T22:22:46Z",
-   "stats": {
-    "n": 240,
-    "pf": 1.583,
-    "avg": 0.00418,
-    "t": 2.59,
-    "win": 0.642,
-    "pf_first": 1.825,
-    "pf_second": 1.354,
-    "n_first": 133,
-    "n_second": 107,
-    "markets_ok": 1.0,
-    "pf_double_costs": 1.274,
-    "beats_hold": 0.25,
-    "neighbours_ok": 0.8,
-    "soft": [
-     "buy_and_hold"
-    ]
-   },
-   "cause": "buy_and_hold"
-  },
-  {
-   "id": "L-10234ed",
-   "name": "Buy RSI(2) under 5, above 100-day avg, hold 10 days",
-   "rules": [
-    "Buy at the next open when the 2-day RSI closes under 5",
-    "only while the price is above its 100-day average",
-    "Sell at the open 10 days later",
-    "Safety stop 3 daily ranges under the entry (never more than 15%)"
-   ],
-   "group": "us_sector",
-   "group_name": "US sector ETFs",
-   "spec": {
-    "g": "us_sector",
-    "e": [
-     "rsi_low",
-     2,
-     5
-    ],
-    "f": [
-     "above_sma",
-     100
-    ],
-    "x": [
-     "hold",
-     10
-    ]
-   },
-   "found": "2026-12-14T22:22:45Z",
-   "stats": {
-    "n": 719,
-    "pf": 1.324,
-    "avg": 0.00402,
-    "t": 2.98,
-    "win": 0.581,
-    "pf_first": 1.366,
-    "pf_second": 1.274,
-    "n_first": 407,
-    "n_second": 312,
-    "markets_ok": 0.89,
-    "pf_double_costs": 1.152,
-    "beats_hold": 0.11,
-    "neighbours_ok": 0.83,
-    "soft": [
-     "buy_and_hold"
-    ]
-   },
-   "cause": "buy_and_hold"
-  },
-  {
-   "id": "L-7acd9d0",
-   "name": "Buy RSI(5) under 30, stop 3 ATR, 2R target",
-   "rules": [
-    "Buy at the next open when the 5-day RSI closes under 30",
-    "Stop 3 daily ranges under the entry, take profit at 2 times that, or sell after 20 days"
-   ],
-   "group": "us_index",
-   "group_name": "US index ETFs",
-   "spec": {
-    "g": "us_index",
-    "e": [
-     "rsi_low",
-     5,
-     30
-    ],
-    "f": [
-     "none"
-    ],
-    "x": [
-     "atr",
-     3.0,
-     2.0
-    ]
-   },
-   "found": "2026-12-14T22:22:45Z",
-   "stats": {
-    "n": 987,
-    "pf": 1.287,
-    "avg": 0.0059,
-    "t": 3.17,
-    "win": 0.547,
-    "pf_first": 1.222,
-    "pf_second": 1.409,
-    "n_first": 589,
-    "n_second": 398,
-    "markets_ok": 1.0,
-    "pf_double_costs": 1.182,
-    "beats_hold": 0.0,
-    "neighbours_ok": 1.0,
-    "soft": [
-     "buy_and_hold"
-    ]
-   },
-   "cause": "buy_and_hold"
-  },
-  {
-   "id": "L-5add798",
-   "name": "Buy 60-day momentum turn, above 100-day avg, hold 20 days",
-   "rules": [
-    "Buy at the next open when the price turns higher than 60 days ago",
-    "only while the price is above its 100-day average",
-    "Sell at the open 20 days later",
-    "Safety stop 3 daily ranges under the entry (never more than 15%)"
-   ],
-   "group": "us_index",
-   "group_name": "US index ETFs",
-   "spec": {
-    "g": "us_index",
-    "e": [
-     "roc_up",
-     60
-    ],
-    "f": [
-     "above_sma",
-     100
-    ],
-    "x": [
-     "hold",
-     20
-    ]
-   },
-   "found": "2026-12-14T22:22:45Z",
-   "stats": {
-    "n": 287,
-    "pf": 1.647,
-    "avg": 0.00927,
-    "t": 3.5,
-    "win": 0.61,
-    "pf_first": 1.177,
-    "pf_second": 2.879,
-    "n_first": 171,
-    "n_second": 116,
-    "markets_ok": 1.0,
-    "pf_double_costs": 1.48,
-    "beats_hold": 0.25,
-    "neighbours_ok": 1.0,
-    "soft": [
-     "buy_and_hold"
-    ]
-   },
-   "cause": "buy_and_hold"
-  },
-  {
-   "id": "L-d0408a3",
-   "name": "Buy RSI(2) under 25, above 50-day avg, trail 20-day low",
-   "rules": [
-    "Buy at the next open when the 2-day RSI closes under 25",
-    "only while the price is above its 50-day average",
-    "Sell at the next open after a close below the lowest low of the last 20 days",
-    "Safety stop 3 daily ranges under the entry (never more than 15%)"
-   ],
-   "group": "us_index",
-   "group_name": "US index ETFs",
-   "spec": {
-    "g": "us_index",
-    "e": [
-     "rsi_low",
-     2,
-     25
-    ],
-    "f": [
-     "above_sma",
-     50
-    ],
-    "x": [
-     "trail",
-     20
-    ]
-   },
-   "found": "2026-12-14T22:22:44Z",
-   "stats": {
-    "n": 408,
-    "pf": 1.609,
-    "avg": 0.01062,
-    "t": 3.23,
-    "win": 0.385,
-    "pf_first": 1.341,
-    "pf_second": 2.156,
-    "n_first": 249,
-    "n_second": 159,
-    "markets_ok": 1.0,
-    "pf_double_costs": 1.462,
-    "beats_hold": 0.0,
-    "neighbours_ok": 1.0,
-    "soft": [
-     "buy_and_hold"
-    ]
-   },
-   "cause": "buy_and_hold"
-  },
-  {
-   "id": "L-0dd26ef",
-   "name": "Buy RSI(2) under 20, above 50-day avg, stop 3 ATR, 3R target",
-   "rules": [
-    "Buy at the next open when the 2-day RSI closes under 20",
-    "only while the price is above its 50-day average",
-    "Stop 3 daily ranges under the entry, take profit at 3 times that, or sell after 20 days"
-   ],
-   "group": "us_index",
-   "group_name": "US index ETFs",
-   "spec": {
-    "g": "us_index",
-    "e": [
-     "rsi_low",
-     2,
-     20
-    ],
-    "f": [
-     "above_sma",
-     50
-    ],
-    "x": [
-     "atr",
-     3.0,
-     3.0
-    ]
-   },
-   "found": "2026-12-14T22:22:44Z",
-   "stats": {
-    "n": 708,
-    "pf": 1.263,
-    "avg": 0.00396,
-    "t": 2.6,
-    "win": 0.542,
-    "pf_first": 1.191,
-    "pf_second": 1.37,
-    "n_first": 402,
-    "n_second": 306,
-    "markets_ok": 1.0,
-    "pf_double_costs": 1.122,
-    "beats_hold": 0.0,
-    "neighbours_ok": 1.0,
-    "soft": [
-     "buy_and_hold"
-    ]
-   },
-   "cause": "buy_and_hold"
-  },
-  {
-   "id": "L-8a0951d",
-   "name": "Buy RSI(5) under 30, above 50-day avg, hold 10 days",
-   "rules": [
-    "Buy at the next open when the 5-day RSI closes under 30",
-    "only while the price is above its 50-day average",
-    "Sell at the open 10 days later",
-    "Safety stop 3 daily ranges under the entry (never more than 15%)"
-   ],
-   "group": "canada",
-   "group_name": "Canadian stocks and ETFs",
-   "spec": {
-    "g": "canada",
-    "e": [
-     "rsi_low",
-     5,
-     30
-    ],
-    "f": [
-     "above_sma",
-     50
-    ],
-    "x": [
-     "hold",
-     10
-    ]
-   },
-   "found": "2026-12-14T22:22:43Z",
-   "stats": {
-    "n": 564,
-    "pf": 1.558,
-    "avg": 0.00691,
-    "t": 4.05,
-    "win": 0.574,
-    "pf_first": 1.719,
-    "pf_second": 1.329,
-    "n_first": 331,
-    "n_second": 233,
-    "markets_ok": 1.0,
-    "pf_double_costs": 1.37,
-    "beats_hold": 0.0,
-    "neighbours_ok": 0.83,
-    "soft": [
-     "buy_and_hold"
-    ]
-   },
-   "cause": "buy_and_hold"
-  },
-  {
-   "id": "L-b56ef05",
-   "name": "Buy RSI(3) under 10, above 100-day avg, stop 3 ATR, 1R target",
-   "rules": [
-    "Buy at the next open when the 3-day RSI closes under 10",
-    "only while the price is above its 100-day average",
-    "Stop 3 daily ranges under the entry, take profit at 1 times that, or sell after 20 days"
-   ],
-   "group": "us_sector",
-   "group_name": "US sector ETFs",
-   "spec": {
-    "g": "us_sector",
-    "e": [
-     "rsi_low",
-     3,
-     10
-    ],
-    "f": [
-     "above_sma",
-     100
-    ],
-    "x": [
-     "atr",
-     3.0,
-     1.0
-    ]
-   },
-   "found": "2026-12-14T22:22:43Z",
-   "stats": {
-    "n": 388,
-    "pf": 1.356,
-    "avg": 0.00555,
-    "t": 2.64,
-    "win": 0.585,
-    "pf_first": 1.378,
-    "pf_second": 1.33,
-    "n_first": 208,
-    "n_second": 180,
-    "markets_ok": 0.89,
-    "pf_double_costs": 1.216,
-    "beats_hold": 0.0,
-    "neighbours_ok": 0.88,
-    "soft": [
-     "buy_and_hold"
-    ]
-   },
-   "cause": "buy_and_hold"
-  },
-  {
-   "id": "L-e06b742",
-   "name": "Buy RSI(3) under 20, above 200-day avg, out on RSI(5) over 80",
-   "rules": [
-    "Buy at the next open when the 3-day RSI closes under 20",
-    "only while the price is above its 200-day average",
-    "Sell at the next open after the 5-day RSI closes over 80 (or after 20 days)",
-    "Safety stop 3 daily ranges under the entry (never more than 15%)"
-   ],
-   "group": "us_sector",
-   "group_name": "US sector ETFs",
-   "spec": {
-    "g": "us_sector",
-    "e": [
-     "rsi_low",
-     3,
-     20
-    ],
-    "f": [
-     "above_sma",
-     200
-    ],
-    "x": [
-     "rsi_high",
-     5,
-     80
-    ]
-   },
-   "found": "2026-12-14T22:22:42Z",
-   "stats": {
-    "n": 1358,
-    "pf": 1.244,
-    "avg": 0.00401,
-    "t": 3.43,
-    "win": 0.558,
-    "pf_first": 1.276,
-    "pf_second": 1.204,
-    "n_first": 773,
-    "n_second": 585,
-    "markets_ok": 0.89,
-    "pf_double_costs": 1.116,
-    "beats_hold": 0.0,
-    "neighbours_ok": 1.0,
-    "soft": [
-     "buy_and_hold"
-    ]
-   },
-   "cause": "buy_and_hold"
-  },
-  {
-   "id": "L-23f279f",
-   "name": "Buy RSI(3) under 20, hold 20 days",
-   "rules": [
-    "Buy at the next open when the 3-day RSI closes under 20",
-    "Sell at the open 20 days later",
-    "Safety stop 3 daily ranges under the entry (never more than 15%)"
-   ],
-   "group": "canada",
-   "group_name": "Canadian stocks and ETFs",
-   "spec": {
-    "g": "canada",
-    "e": [
-     "rsi_low",
-     3,
-     20
-    ],
-    "f": [
-     "none"
-    ],
-    "x": [
-     "hold",
-     20
-    ]
-   },
-   "found": "2026-12-14T22:22:41Z",
-   "stats": {
-    "n": 1612,
-    "pf": 1.459,
-    "avg": 0.00942,
-    "t": 5.8,
-    "win": 0.555,
-    "pf_first": 1.538,
-    "pf_second": 1.331,
-    "n_first": 956,
-    "n_second": 656,
-    "markets_ok": 1.0,
-    "pf_double_costs": 1.346,
-    "beats_hold": 0.0,
-    "neighbours_ok": 1.0,
-    "soft": [
-     "buy_and_hold"
-    ]
-   },
-   "cause": "buy_and_hold"
-  },
-  {
-   "id": "L-ce00741",
-   "name": "Buy RSI(3) under 30, above 200-day avg, hold 10 days",
-   "rules": [
-    "Buy at the next open when the 3-day RSI closes under 30",
-    "only while the price is above its 200-day average",
-    "Sell at the open 10 days later",
-    "Safety stop 3 daily ranges under the entry (never more than 15%)"
-   ],
-   "group": "us_sector",
-   "group_name": "US sector ETFs",
-   "spec": {
-    "g": "us_sector",
-    "e": [
-     "rsi_low",
-     3,
-     30
-    ],
-    "f": [
-     "above_sma",
-     200
-    ],
-    "x": [
-     "hold",
-     10
-    ]
-   },
-   "found": "2026-12-14T22:22:41Z",
-   "stats": {
-    "n": 2370,
-    "pf": 1.192,
-    "avg": 0.00234,
-    "t": 3.37,
-    "win": 0.552,
-    "pf_first": 1.16,
-    "pf_second": 1.232,
-    "n_first": 1371,
-    "n_second": 999,
-    "markets_ok": 1.0,
-    "pf_double_costs": 1.026,
-    "beats_hold": 0.11,
-    "neighbours_ok": 0.83,
-    "soft": [
-     "buy_and_hold"
-    ]
-   },
-   "cause": "buy_and_hold"
-  },
-  {
-   "id": "L-db708cb",
-   "name": "Buy RSI(2) under 5, stop 3 ATR, 2R target",
-   "rules": [
-    "Buy at the next open when the 2-day RSI closes under 5",
-    "Stop 3 daily ranges under the entry, take profit at 2 times that, or sell after 20 days"
-   ],
-   "group": "us_sector",
-   "group_name": "US sector ETFs",
-   "spec": {
-    "g": "us_sector",
-    "e": [
-     "rsi_low",
-     2,
-     5
-    ],
-    "f": [
-     "none"
-    ],
-    "x": [
-     "atr",
-     3.0,
-     2.0
-    ]
-   },
-   "found": "2026-12-14T22:22:39Z",
-   "stats": {
-    "n": 1519,
-    "pf": 1.266,
-    "avg": 0.00577,
-    "t": 3.61,
-    "win": 0.538,
-    "pf_first": 1.143,
-    "pf_second": 1.5,
-    "n_first": 898,
-    "n_second": 621,
-    "markets_ok": 1.0,
-    "pf_double_costs": 1.166,
-    "beats_hold": 0.0,
-    "neighbours_ok": 1.0,
-    "soft": [
-     "buy_and_hold"
-    ]
-   },
-   "cause": "buy_and_hold"
-  },
-  {
-   "id": "L-134a65c",
-   "name": "Buy cross over 10-day avg, above 50-day avg, hold 20 days",
-   "rules": [
-    "Buy at the next open when the close crosses above its 10-day average",
-    "only while the price is above its 50-day average",
-    "Sell at the open 20 days later",
-    "Safety stop 3 daily ranges under the entry (never more than 15%)"
-   ],
-   "group": "crypto",
-   "group_name": "Crypto",
-   "spec": {
-    "g": "crypto",
-    "e": [
-     "ma_cross",
-     10
-    ],
-    "f": [
-     "above_sma",
-     50
-    ],
-    "x": [
-     "hold",
-     20
-    ]
-   },
-   "found": "2026-12-14T21:17:54Z",
-   "stats": {
-    "n": 367,
-    "pf": 1.753,
-    "avg": 0.05064,
-    "t": 3.0,
-    "win": 0.422,
-    "pf_first": 1.913,
-    "pf_second": 1.434,
-    "n_first": 230,
-    "n_second": 137,
-    "markets_ok": 1.0,
-    "pf_double_costs": 1.45,
-    "beats_hold": 0.33,
-    "neighbours_ok": 0.67,
-    "soft": [
-     "buy_and_hold"
-    ]
-   },
-   "cause": "buy_and_hold"
-  },
-  {
-   "id": "L-8f3f1ae",
-   "name": "Buy 20-day high, above 200-day avg, stop 3 ATR, 2R target",
-   "rules": [
-    "Buy at the next open when the close is the highest of the last 20 days",
-    "only while the price is above its 200-day average",
-    "Stop 3 daily ranges under the entry, take profit at 2 times that, or sell after 20 days"
-   ],
-   "group": "us_sector",
-   "group_name": "US sector ETFs",
-   "spec": {
-    "g": "us_sector",
-    "e": [
-     "breakout",
-     20
-    ],
-    "f": [
-     "above_sma",
-     200
-    ],
-    "x": [
-     "atr",
-     3.0,
-     2.0
-    ]
-   },
-   "found": "2026-12-14T21:17:53Z",
-   "stats": {
-    "n": 1639,
-    "pf": 1.169,
-    "avg": 0.00261,
-    "t": 2.59,
-    "win": 0.538,
-    "pf_first": 1.103,
-    "pf_second": 1.254,
-    "n_first": 945,
-    "n_second": 694,
-    "markets_ok": 1.0,
-    "pf_double_costs": 1.037,
-    "beats_hold": 0.0,
-    "neighbours_ok": 0.8,
-    "soft": [
-     "buy_and_hold"
-    ]
-   },
-   "cause": "buy_and_hold"
   }
  ],
  "lessons": [
@@ -17787,6 +17783,186 @@
  ],
  "log": [
   {
+   "at": "2026-12-15T00:22:54Z",
+   "agent": "backtester",
+   "text": "Tested 160 new strategies this hour (23900 in all)."
+  },
+  {
+   "at": "2026-12-15T00:22:54Z",
+   "agent": "critic",
+   "text": "L-28ab66c flagged (buy and hold does better): Buy RSI(3) under 15, above 200-day avg, trail 20-day low"
+  },
+  {
+   "at": "2026-12-15T00:22:53Z",
+   "agent": "critic",
+   "text": "L-8040956 killed: loses money after costs (Buy cross over 50-day avg, above 100-day avg, out on RSI(2) over 80)"
+  },
+  {
+   "at": "2026-12-15T00:22:53Z",
+   "agent": "critic",
+   "text": "L-619478c flagged (buy and hold does better): Buy RSI(2) under 5, above 200-day avg, stop 1.5 ATR, 3R target"
+  },
+  {
+   "at": "2026-12-15T00:22:52Z",
+   "agent": "critic",
+   "text": "L-98cea8d flagged (buy and hold does better): Buy RSI(5) under 30, hold 5 days"
+  },
+  {
+   "at": "2026-12-15T00:22:52Z",
+   "agent": "critic",
+   "text": "L-a8e1a92 flagged (buy and hold does better): Buy RSI(3) under 25, above 200-day avg, stop 3 ATR, 1R target"
+  },
+  {
+   "at": "2026-12-15T00:22:51Z",
+   "agent": "critic",
+   "text": "L-27dbee0 flagged (buy and hold does better): Buy RSI(2) under 15, trail 10-day low"
+  },
+  {
+   "at": "2026-12-15T00:22:50Z",
+   "agent": "critic",
+   "text": "L-9c8ecab killed: loses money after costs (Buy 60-day momentum turn, hold 2 days)"
+  },
+  {
+   "at": "2026-12-15T00:22:49Z",
+   "agent": "critic",
+   "text": "L-73a597e flagged (buy and hold does better): Buy RSI(5) under 30, above 200-day avg, trail 20-day low"
+  },
+  {
+   "at": "2026-12-15T00:22:48Z",
+   "agent": "critic",
+   "text": "L-c2ecda8 flagged (buy and hold does better): Buy RSI(3) under 20, above 100-day avg, trail 20-day low"
+  },
+  {
+   "at": "2026-12-15T00:22:48Z",
+   "agent": "critic",
+   "text": "L-4952935 flagged (buy and hold does better): Buy 5 down days, above 200-day avg, stop 3 ATR, 3R target"
+  },
+  {
+   "at": "2026-12-15T00:22:48Z",
+   "agent": "critic",
+   "text": "L-0cceb5b flagged (buy and hold does better): Buy RSI(2) under 15, stop 2 ATR, 3R target"
+  },
+  {
+   "at": "2026-12-15T00:22:47Z",
+   "agent": "critic",
+   "text": "L-1b35417 flagged (buy and hold does better): Buy RSI(3) under 25, above 100-day avg, trail 20-day low"
+  },
+  {
+   "at": "2026-12-15T00:22:46Z",
+   "agent": "critic",
+   "text": "L-0827dd5 flagged (buy and hold does better): Buy RSI(5) under 25, hold 10 days"
+  },
+  {
+   "at": "2026-12-15T00:22:46Z",
+   "agent": "critic",
+   "text": "L-2326471 flagged (buy and hold does better): Buy RSI(2) under 20, above 200-day avg, hold 20 days"
+  },
+  {
+   "at": "2026-12-15T00:22:46Z",
+   "agent": "critic",
+   "text": "L-e1ad35f killed: too few trades (Buy RSI(14) under 10, above 200-day avg, out on RSI(2) over 50)"
+  },
+  {
+   "at": "2026-12-15T00:22:45Z",
+   "agent": "critic",
+   "text": "L-3a4a48a flagged (buy and hold does better): Buy RSI(2) under 25, stop 3 ATR, 3R target"
+  },
+  {
+   "at": "2026-12-15T00:22:45Z",
+   "agent": "critic",
+   "text": "L-2fec575 flagged (buy and hold does better): Buy RSI(3) under 25, stop 1.5 ATR, 3R target"
+  },
+  {
+   "at": "2026-12-15T00:22:45Z",
+   "agent": "critic",
+   "text": "L-50e6917 flagged (buy and hold does better): Buy RSI(3) under 20, above 50-day avg, stop 3 ATR, 2R target"
+  },
+  {
+   "at": "2026-12-15T00:22:44Z",
+   "agent": "critic",
+   "text": "L-4ecbcac flagged (buy and hold does better): Buy RSI(2) under 30, above 50-day avg, hold 10 days"
+  },
+  {
+   "at": "2026-12-15T00:22:43Z",
+   "agent": "critic",
+   "text": "L-a48f1eb killed: could be luck (Buy 4 down days, above 100-day avg, stop 2 ATR, 2R target)"
+  },
+  {
+   "at": "2026-12-15T00:22:42Z",
+   "agent": "critic",
+   "text": "L-c395e5a flagged (buy and hold does better): Buy RSI(2) under 15, hold 10 days"
+  },
+  {
+   "at": "2026-12-15T00:22:42Z",
+   "agent": "critic",
+   "text": "L-c632413 flagged (buy and hold does better): Buy RSI(2) under 5, above 50-day avg, hold 5 days"
+  },
+  {
+   "at": "2026-12-15T00:22:41Z",
+   "agent": "critic",
+   "text": "L-bb49f07 flagged (buy and hold does better): Buy RSI(2) under 30, above 100-day avg, stop 2 ATR, 3R target"
+  },
+  {
+   "at": "2026-12-15T00:22:41Z",
+   "agent": "critic",
+   "text": "L-5777d17 flagged (buy and hold does better): Buy RSI(3) under 25, above 50-day avg, hold 10 days"
+  },
+  {
+   "at": "2026-12-15T00:22:41Z",
+   "agent": "critic",
+   "text": "L-97d3d37 flagged (buy and hold does better): Buy RSI(5) under 25, above 50-day avg, stop 3 ATR, 2R target"
+  },
+  {
+   "at": "2026-12-15T00:22:40Z",
+   "agent": "critic",
+   "text": "L-cdf19f0 flagged (buy and hold does better): Buy RSI(2) under 10, hold 5 days"
+  },
+  {
+   "at": "2026-12-15T00:22:39Z",
+   "agent": "critic",
+   "text": "L-51535d9 killed: fails on the years it wasn't built on (Buy RSI(3) under 15, out on RSI(2) over 50)"
+  },
+  {
+   "at": "2026-12-15T00:22:39Z",
+   "agent": "critic",
+   "text": "L-f445dbc flagged (buy and hold does better): Buy RSI(2) under 15, above 200-day avg, stop 3 ATR, 1R target"
+  },
+  {
+   "at": "2026-12-15T00:22:38Z",
+   "agent": "critic",
+   "text": "L-38669fc flagged (buy and hold does better): Buy 5 down days, above 200-day avg, stop 2 ATR, 3R target"
+  },
+  {
+   "at": "2026-12-15T00:22:38Z",
+   "agent": "critic",
+   "text": "L-709ef4a flagged (buy and hold does better): Buy RSI(5) under 20, above 100-day avg, stop 3 ATR, 2R target"
+  },
+  {
+   "at": "2026-12-15T00:22:37Z",
+   "agent": "critic",
+   "text": "L-b3ac40c flagged (buy and hold does better): Buy RSI(3) under 25, stop 3 ATR, 2R target"
+  },
+  {
+   "at": "2026-12-15T00:22:37Z",
+   "agent": "critic",
+   "text": "L-583578d flagged (buy and hold does better): Buy RSI(3) under 25, above 200-day avg, stop 2 ATR, 2R target"
+  },
+  {
+   "at": "2026-12-15T00:22:36Z",
+   "agent": "critic",
+   "text": "L-eb1c5f1 killed: loses money after costs (Buy RSI(3) under 30, above 50-day avg, hold 5 days)"
+  },
+  {
+   "at": "2026-12-15T00:22:36Z",
+   "agent": "critic",
+   "text": "L-e31e960 killed: could be luck (Buy RSI(3) under 20, above 100-day avg, hold 3 days)"
+  },
+  {
+   "at": "2026-12-15T00:22:36Z",
+   "agent": "critic",
+   "text": "L-5b22de7 killed: could be luck (Buy RSI(3) under 10, above 50-day avg, stop 1.5 ATR, 2R target)"
+  },
+  {
    "at": "2026-12-14T23:22:47Z",
    "agent": "backtester",
    "text": "Tested 160 new strategies this hour (23740 in all)."
@@ -18005,186 +18181,6 @@
    "at": "2026-12-14T22:22:53Z",
    "agent": "critic",
    "text": "L-a9f9011 flagged (buy and hold does better): Buy RSI(3) under 10, stop 3 ATR, 2R target"
-  },
-  {
-   "at": "2026-12-14T22:22:53Z",
-   "agent": "critic",
-   "text": "L-233357d flagged (buy and hold does better): Buy RSI(2) under 20, above 200-day avg, stop 2 ATR, 3R target"
-  },
-  {
-   "at": "2026-12-14T22:22:52Z",
-   "agent": "critic",
-   "text": "L-86dd208 flagged (buy and hold does better): Buy RSI(2) under 10, above 100-day avg, hold 20 days"
-  },
-  {
-   "at": "2026-12-14T22:22:52Z",
-   "agent": "critic",
-   "text": "L-b23bf95 flagged (buy and hold does better): Buy RSI(2) under 30, out on RSI(5) over 80"
-  },
-  {
-   "at": "2026-12-14T22:22:52Z",
-   "agent": "critic",
-   "text": "L-8be28de killed: loses money after costs (Buy RSI(2) under 15, above 100-day avg, hold 1 days)"
-  },
-  {
-   "at": "2026-12-14T22:22:52Z",
-   "agent": "critic",
-   "text": "L-6ce9f1f flagged (buy and hold does better): Buy RSI(3) under 15, out on RSI(5) over 65"
-  },
-  {
-   "at": "2026-12-14T22:22:51Z",
-   "agent": "critic",
-   "text": "L-a9bb0a1 flagged (buy and hold does better): Buy RSI(3) under 30, stop 1.5 ATR, 3R target"
-  },
-  {
-   "at": "2026-12-14T22:22:50Z",
-   "agent": "critic",
-   "text": "L-ff73867 flagged (buy and hold does better): Buy RSI(2) under 10, above 50-day avg, hold 10 days"
-  },
-  {
-   "at": "2026-12-14T22:22:50Z",
-   "agent": "critic",
-   "text": "L-bea4d70 flagged (buy and hold does better): Buy RSI(3) under 20, above 200-day avg, stop 1.5 ATR, 2R target"
-  },
-  {
-   "at": "2026-12-14T22:22:49Z",
-   "agent": "critic",
-   "text": "L-b7ed780 killed: too few trades (Buy RSI(14) under 15, stop 2 ATR, 3R target)"
-  },
-  {
-   "at": "2026-12-14T22:22:49Z",
-   "agent": "critic",
-   "text": "L-6a8ac94 flagged (buy and hold does better): Buy RSI(2) under 10, above 50-day avg, stop 1.5 ATR, 1R target"
-  },
-  {
-   "at": "2026-12-14T22:22:48Z",
-   "agent": "critic",
-   "text": "L-a4c906f flagged (buy and hold does better): Buy RSI(5) under 25, above 200-day avg, stop 1.5 ATR, 3R target"
-  },
-  {
-   "at": "2026-12-14T22:22:48Z",
-   "agent": "critic",
-   "text": "L-741fde9 flagged (buy and hold does better): Buy RSI(2) under 25, hold 10 days"
-  },
-  {
-   "at": "2026-12-14T22:22:47Z",
-   "agent": "critic",
-   "text": "L-70f112e killed: loses money after costs (Buy close in bottom 0.2, above 200-day avg, stop 1.5 ATR, 3R target)"
-  },
-  {
-   "at": "2026-12-14T22:22:47Z",
-   "agent": "critic",
-   "text": "L-d017db8 flagged (buy and hold does better): Buy RSI(2) under 10, above 200-day avg, stop 1.5 ATR, 2R target"
-  },
-  {
-   "at": "2026-12-14T22:22:46Z",
-   "agent": "critic",
-   "text": "L-f296b30 flagged (buy and hold does better): Buy RSI(2) under 10, above 200-day avg, stop 3 ATR, 3R target"
-  },
-  {
-   "at": "2026-12-14T22:22:46Z",
-   "agent": "critic",
-   "text": "L-ae64fc8 flagged (buy and hold does better): Buy RSI(2) under 5, above 50-day avg, hold 5 days"
-  },
-  {
-   "at": "2026-12-14T22:22:45Z",
-   "agent": "critic",
-   "text": "L-10234ed flagged (buy and hold does better): Buy RSI(2) under 5, above 100-day avg, hold 10 days"
-  },
-  {
-   "at": "2026-12-14T22:22:45Z",
-   "agent": "critic",
-   "text": "L-7acd9d0 flagged (buy and hold does better): Buy RSI(5) under 30, stop 3 ATR, 2R target"
-  },
-  {
-   "at": "2026-12-14T22:22:45Z",
-   "agent": "critic",
-   "text": "L-9a0dc1b killed: too few trades (Buy RSI(14) under 10, above 200-day avg, stop 3 ATR, 1R target)"
-  },
-  {
-   "at": "2026-12-14T22:22:45Z",
-   "agent": "critic",
-   "text": "L-5add798 flagged (buy and hold does better): Buy 60-day momentum turn, above 100-day avg, hold 20 days"
-  },
-  {
-   "at": "2026-12-14T22:22:44Z",
-   "agent": "critic",
-   "text": "L-d0408a3 flagged (buy and hold does better): Buy RSI(2) under 25, above 50-day avg, trail 20-day low"
-  },
-  {
-   "at": "2026-12-14T22:22:44Z",
-   "agent": "critic",
-   "text": "L-0dd26ef flagged (buy and hold does better): Buy RSI(2) under 20, above 50-day avg, stop 3 ATR, 3R target"
-  },
-  {
-   "at": "2026-12-14T22:22:43Z",
-   "agent": "critic",
-   "text": "L-8a0951d flagged (buy and hold does better): Buy RSI(5) under 30, above 50-day avg, hold 10 days"
-  },
-  {
-   "at": "2026-12-14T22:22:43Z",
-   "agent": "critic",
-   "text": "L-a1ad5a2 killed: too few trades (Buy RSI(5) under 5, trail 20-day low)"
-  },
-  {
-   "at": "2026-12-14T22:22:43Z",
-   "agent": "critic",
-   "text": "L-b56ef05 flagged (buy and hold does better): Buy RSI(3) under 10, above 100-day avg, stop 3 ATR, 1R target"
-  },
-  {
-   "at": "2026-12-14T22:22:42Z",
-   "agent": "critic",
-   "text": "L-e06b742 flagged (buy and hold does better): Buy RSI(3) under 20, above 200-day avg, out on RSI(5) over 80"
-  },
-  {
-   "at": "2026-12-14T22:22:41Z",
-   "agent": "critic",
-   "text": "L-23f279f flagged (buy and hold does better): Buy RSI(3) under 20, hold 20 days"
-  },
-  {
-   "at": "2026-12-14T22:22:41Z",
-   "agent": "critic",
-   "text": "L-ce00741 flagged (buy and hold does better): Buy RSI(3) under 30, above 200-day avg, hold 10 days"
-  },
-  {
-   "at": "2026-12-14T22:22:39Z",
-   "agent": "critic",
-   "text": "L-e7bdf27 killed: too few trades (Buy RSI(14) under 20, hold 3 days)"
-  },
-  {
-   "at": "2026-12-14T22:22:39Z",
-   "agent": "critic",
-   "text": "L-db708cb flagged (buy and hold does better): Buy RSI(2) under 5, stop 3 ATR, 2R target"
-  },
-  {
-   "at": "2026-12-14T22:22:39Z",
-   "agent": "critic",
-   "text": "L-abc9706 killed: could be luck (Buy RSI(5) under 20, above 200-day avg, out on RSI(2) over 65)"
-  },
-  {
-   "at": "2026-12-14T21:17:54Z",
-   "agent": "backtester",
-   "text": "Tested 160 new strategies this hour (23420 in all)."
-  },
-  {
-   "at": "2026-12-14T21:17:54Z",
-   "agent": "critic",
-   "text": "L-134a65c flagged (buy and hold does better): Buy cross over 10-day avg, above 50-day avg, hold 20 days"
-  },
-  {
-   "at": "2026-12-14T21:17:53Z",
-   "agent": "critic",
-   "text": "L-8f3f1ae flagged (buy and hold does better): Buy 20-day high, above 200-day avg, stop 3 ATR, 2R target"
-  },
-  {
-   "at": "2026-12-14T21:17:53Z",
-   "agent": "critic",
-   "text": "L-c6c4013 flagged (buy and hold does better): Buy RSI(2) under 30, hold 10 days"
-  },
-  {
-   "at": "2026-12-14T21:17:51Z",
-   "agent": "critic",
-   "text": "L-f816522 killed: could be luck (Buy RSI(3) under 10, above 200-day avg, stop 1.5 ATR, 2R target)"
   }
  ],
  "bots": [
@@ -25721,22 +25717,27 @@
    "pos": {},
    "pend": {},
    "last": {
-    "GLD": "2026-12-11",
-    "SLV": "2026-12-11",
-    "USO": "2026-12-11",
-    "TLT": "2026-12-11",
-    "IEF": "2026-12-11"
+    "GLD": "2026-12-14",
+    "SLV": "2026-12-14",
+    "USO": "2026-12-14",
+    "TLT": "2026-12-14",
+    "IEF": "2026-12-14"
    },
    "trades": [],
    "n": 0,
    "wins": 0,
    "gain": 0.0,
    "loss": 0.0,
-   "curve": [],
+   "curve": [
+    [
+     "2026-12-14",
+     10000.0
+    ]
+   ],
    "status": "trading"
   }
  ],
- "runs": 142,
+ "runs": 143,
  "tests": [
   {
    "key": "few_trades",
@@ -25856,10 +25857,10 @@
  "research_on": true,
  "space": {
   "total": 31752,
-  "tested": 23740
+  "tested": 23900
  },
  "flags": {
-  "buy_and_hold": 7750,
+  "buy_and_hold": 7777,
   "luck": 23,
   "fragile": 1
  },
@@ -25867,7 +25868,7 @@
   "orders": [],
   "proven": [],
   "retired": [],
-  "updated": "2026-12-14T23:22:29Z",
+  "updated": "2026-12-15T00:22:35Z",
   "rules": {
    "trades": 30,
    "pf": 1.2
@@ -25980,7 +25981,7 @@
    0
   ],
   "us_sector|breakout|hold": [
-   82,
+   83,
    0,
    2
   ],
@@ -26010,7 +26011,7 @@
    0
   ],
   "us_sector|breakout|atr": [
-   111,
+   114,
    0,
    7
   ],
@@ -26020,9 +26021,9 @@
    60
   ],
   "real_assets|down_days|atr": [
-   140,
+   144,
    1,
-   6
+   8
   ],
   "us_index|n_low|above_ma": [
    24,
@@ -26085,12 +26086,12 @@
    11
   ],
   "crypto|boll_low|hold": [
-   34,
+   35,
    0,
    0
   ],
   "us_sector|rsi_low|rsi_high": [
-   454,
+   466,
    0,
    103
   ],
@@ -26145,7 +26146,7 @@
    0
   ],
   "crypto|gap_down|atr": [
-   29,
+   31,
    0,
    0
   ],
@@ -26170,9 +26171,9 @@
    0
   ],
   "canada|rsi_low|hold": [
-   361,
+   375,
    0,
-   67
+   70
   ],
   "us_sector|gap_down|trail": [
    12,
@@ -26185,9 +26186,9 @@
    64
   ],
   "us_sector|rsi_low|hold": [
-   370,
+   379,
    0,
-   58
+   59
   ],
   "us_sector|ibs_low|rsi_high": [
    72,
@@ -26205,7 +26206,7 @@
    4
   ],
   "real_assets|ibs_low|rsi_high": [
-   31,
+   33,
    0,
    0
   ],
@@ -26315,7 +26316,7 @@
    11
   ],
   "us_index|ibs_low|above_ma": [
-   23,
+   24,
    0,
    0
   ],
@@ -26380,7 +26381,7 @@
    0
   ],
   "crypto|down_days|atr": [
-   36,
+   37,
    0,
    0
   ],
@@ -26400,7 +26401,7 @@
    11
   ],
   "crypto|ibs_low|rsi_high": [
-   32,
+   33,
    0,
    0
   ],
@@ -26415,7 +26416,7 @@
    189
   ],
   "crypto|ma_cross|atr": [
-   27,
+   28,
    0,
    0
   ],
@@ -26455,14 +26456,14 @@
    80
   ],
   "real_assets|roc_up|atr": [
-   26,
+   28,
    0,
    0
   ],
   "us_index|rsi_low|atr": [
-   669,
+   685,
    7,
-   192
+   196
   ],
   "us_index|n_low|hold": [
    72,
@@ -26520,12 +26521,12 @@
    1
   ],
   "crypto|n_low|hold": [
-   34,
+   35,
    0,
    0
   ],
   "crypto|rsi_low|rsi_high": [
-   38,
+   39,
    0,
    0
   ],
@@ -26535,9 +26536,9 @@
    38
   ],
   "us_index|rsi_low|hold": [
-   466,
+   480,
    2,
-   107
+   111
   ],
   "us_sector|gap_down|prev_high": [
    4,
@@ -26550,7 +26551,7 @@
    77
   ],
   "us_stocks|breakout|above_ma": [
-   25,
+   28,
    0,
    0
   ],
@@ -26735,7 +26736,7 @@
    25
   ],
   "crypto|rsi_low|hold": [
-   29,
+   30,
    0,
    0
   ],
@@ -26765,7 +26766,7 @@
    5
   ],
   "us_index|roc_up|hold": [
-   31,
+   36,
    0,
    1
   ],
@@ -26790,7 +26791,7 @@
    128
   ],
   "us_sector|ma_cross|rsi_high": [
-   26,
+   27,
    0,
    0
   ],
@@ -26815,9 +26816,9 @@
    20
   ],
   "us_index|rsi_low|trail": [
-   223,
+   234,
    0,
-   44
+   47
   ],
   "us_index|down_days|atr": [
    144,
@@ -26825,9 +26826,9 @@
    52
   ],
   "us_sector|rsi_low|atr": [
-   690,
+   717,
    0,
-   239
+   247
   ],
   "canada|gap_down|prev_high": [
    4,
@@ -26840,7 +26841,7 @@
    50
   ],
   "crypto|rsi_low|prev_high": [
-   30,
+   31,
    0,
    0
   ],
@@ -26955,7 +26956,7 @@
    10
   ],
   "crypto|ibs_low|hold": [
-   33,
+   34,
    0,
    0
   ],
@@ -27060,14 +27061,14 @@
    1
   ],
   "real_assets|rsi_low|above_ma": [
-   90,
+   92,
    2,
    0
   ],
   "us_sector|rsi_low|trail": [
-   246,
+   250,
    0,
-   44
+   46
   ],
   "canada|boll_low|atr": [
    107,
@@ -27125,7 +27126,7 @@
    2
   ],
   "real_assets|rsi_low|atr": [
-   146,
+   147,
    1,
    3
   ],
@@ -27255,7 +27256,7 @@
    24
   ],
   "us_index|breakout|above_ma": [
-   28,
+   29,
    0,
    0
   ],
@@ -27370,7 +27371,7 @@
    4
   ],
   "real_assets|rsi_low|hold": [
-   112,
+   114,
    0,
    2
   ],
@@ -27405,7 +27406,7 @@
    0
   ],
   "real_assets|ma_cross|hold": [
-   29,
+   30,
    0,
    0
   ],
@@ -27440,7 +27441,7 @@
    0
   ],
   "real_assets|boll_low|trail": [
-   23,
+   25,
    0,
    0
   ],
@@ -27555,7 +27556,7 @@
    58
   ],
   "real_assets|nr7|rsi_high": [
-   23,
+   24,
    0,
    0
   ],
@@ -27625,7 +27626,7 @@
    18
   ],
   "real_assets|down_days|rsi_high": [
-   57,
+   60,
    1,
    0
   ],
@@ -27665,7 +27666,7 @@
    0
   ],
   "real_assets|breakout|hold": [
-   25,
+   28,
    0,
    0
   ],
@@ -27715,7 +27716,7 @@
    1
   ],
   "us_index|roc_up|rsi_high": [
-   21,
+   22,
    0,
    0
   ],
@@ -27735,7 +27736,7 @@
    5
   ],
   "real_assets|breakout|above_ma": [
-   24,
+   26,
    0,
    0
   ],
@@ -27770,7 +27771,7 @@
    0
   ],
   "crypto|roc_up|atr": [
-   32,
+   33,
    0,
    0
   ]
