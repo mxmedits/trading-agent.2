@@ -1,18 +1,18 @@
 {
  "version": 1,
  "started": "2026-12-08T15:12:33Z",
- "updated": "2026-12-16T15:53:06Z",
+ "updated": "2026-12-16T16:52:54Z",
  "funnel": {
-  "tested": 28700,
-  "dead": 20480,
-  "flagged": 8084,
+  "tested": 28860,
+  "dead": 20637,
+  "flagged": 8087,
   "passed": 136
  },
  "deaths": {
-  "few_trades": 3766,
-  "loses": 9767,
-  "luck": 5825,
-  "out_of_sample": 467,
+  "few_trades": 3805,
+  "loses": 9851,
+  "luck": 5858,
+  "out_of_sample": 468,
   "one_market": 39,
   "costs": 530,
   "buy_and_hold": 86,
@@ -20,20 +20,20 @@
  },
  "agents": {
   "scout": {
-   "done": 28700,
-   "last": "2026-12-16T15:53:06Z"
+   "done": 28860,
+   "last": "2026-12-16T16:52:54Z"
   },
   "backtester": {
-   "done": 28700,
-   "last": "2026-12-16T15:53:06Z"
+   "done": 28860,
+   "last": "2026-12-16T16:52:54Z"
   },
   "critic": {
-   "done": 28700,
-   "last": "2026-12-16T15:53:06Z"
+   "done": 28860,
+   "last": "2026-12-16T16:52:54Z"
   },
   "forward": {
    "done": 8,
-   "last": "2026-12-16T15:52:56Z"
+   "last": "2026-12-16T16:52:47Z"
   },
   "mood": {
    "done": 9,
@@ -16227,6 +16227,151 @@
  ],
  "flagged": [
   {
+   "id": "L-fb8c526",
+   "name": "Buy RSI(5) under 15, above 200-day avg, stop 2 ATR, 2R target",
+   "rules": [
+    "Buy at the next open when the 5-day RSI closes under 15",
+    "only while the price is above its 200-day average",
+    "Stop 2 daily ranges under the entry, take profit at 2 times that, or sell after 20 days"
+   ],
+   "group": "real_assets",
+   "group_name": "Gold, oil and bonds",
+   "spec": {
+    "g": "real_assets",
+    "e": [
+     "rsi_low",
+     5,
+     15
+    ],
+    "f": [
+     "above_sma",
+     200
+    ],
+    "x": [
+     "atr",
+     2.0,
+     2.0
+    ]
+   },
+   "found": "2026-12-16T16:52:53Z",
+   "stats": {
+    "n": 81,
+    "pf": 2.664,
+    "avg": 0.01735,
+    "t": 3.17,
+    "win": 0.556,
+    "pf_first": 2.193,
+    "pf_second": 3.431,
+    "n_first": 51,
+    "n_second": 30,
+    "markets_ok": 0.8,
+    "pf_double_costs": 2.356,
+    "beats_hold": 0.4,
+    "neighbours_ok": 0.89,
+    "soft": [
+     "buy_and_hold"
+    ]
+   },
+   "cause": "buy_and_hold"
+  },
+  {
+   "id": "L-ff2d2e7",
+   "name": "Buy RSI(5) under 15, above 200-day avg, stop 2 ATR, 3R target",
+   "rules": [
+    "Buy at the next open when the 5-day RSI closes under 15",
+    "only while the price is above its 200-day average",
+    "Stop 2 daily ranges under the entry, take profit at 3 times that, or sell after 20 days"
+   ],
+   "group": "real_assets",
+   "group_name": "Gold, oil and bonds",
+   "spec": {
+    "g": "real_assets",
+    "e": [
+     "rsi_low",
+     5,
+     15
+    ],
+    "f": [
+     "above_sma",
+     200
+    ],
+    "x": [
+     "atr",
+     2.0,
+     3.0
+    ]
+   },
+   "found": "2026-12-16T16:52:52Z",
+   "stats": {
+    "n": 81,
+    "pf": 2.707,
+    "avg": 0.01781,
+    "t": 3.07,
+    "win": 0.543,
+    "pf_first": 2.499,
+    "pf_second": 3.046,
+    "n_first": 51,
+    "n_second": 30,
+    "markets_ok": 0.8,
+    "pf_double_costs": 2.391,
+    "beats_hold": 0.4,
+    "neighbours_ok": 0.88,
+    "soft": [
+     "buy_and_hold"
+    ]
+   },
+   "cause": "buy_and_hold"
+  },
+  {
+   "id": "L-0c3304f",
+   "name": "Buy RSI(3) under 10, above 200-day avg, out on RSI(5) over 80",
+   "rules": [
+    "Buy at the next open when the 3-day RSI closes under 10",
+    "only while the price is above its 200-day average",
+    "Sell at the next open after the 5-day RSI closes over 80 (or after 20 days)",
+    "Safety stop 3 daily ranges under the entry (never more than 15%)"
+   ],
+   "group": "real_assets",
+   "group_name": "Gold, oil and bonds",
+   "spec": {
+    "g": "real_assets",
+    "e": [
+     "rsi_low",
+     3,
+     10
+    ],
+    "f": [
+     "above_sma",
+     200
+    ],
+    "x": [
+     "rsi_high",
+     5,
+     80
+    ]
+   },
+   "found": "2026-12-16T16:52:50Z",
+   "stats": {
+    "n": 178,
+    "pf": 1.707,
+    "avg": 0.0099,
+    "t": 2.62,
+    "win": 0.579,
+    "pf_first": 1.667,
+    "pf_second": 1.762,
+    "n_first": 110,
+    "n_second": 68,
+    "markets_ok": 0.6,
+    "pf_double_costs": 1.531,
+    "beats_hold": 0.2,
+    "neighbours_ok": 0.86,
+    "soft": [
+     "buy_and_hold"
+    ]
+   },
+   "cause": "buy_and_hold"
+  },
+  {
    "id": "L-d7c1350",
    "name": "Buy RSI(2) under 5, above 200-day avg, stop 2 ATR, 2R target",
    "rules": [
@@ -18949,150 +19094,6 @@
     ]
    },
    "cause": "buy_and_hold"
-  },
-  {
-   "id": "L-b77a571",
-   "name": "Buy RSI(2) under 5, above 100-day avg, hold 10 days",
-   "rules": [
-    "Buy at the next open when the 2-day RSI closes under 5",
-    "only while the price is above its 100-day average",
-    "Sell at the open 10 days later",
-    "Safety stop 3 daily ranges under the entry (never more than 15%)"
-   ],
-   "group": "canada",
-   "group_name": "Canadian stocks and ETFs",
-   "spec": {
-    "g": "canada",
-    "e": [
-     "rsi_low",
-     2,
-     5
-    ],
-    "f": [
-     "above_sma",
-     100
-    ],
-    "x": [
-     "hold",
-     10
-    ]
-   },
-   "found": "2026-12-15T10:22:48Z",
-   "stats": {
-    "n": 590,
-    "pf": 1.695,
-    "avg": 0.00809,
-    "t": 4.92,
-    "win": 0.608,
-    "pf_first": 2.013,
-    "pf_second": 1.246,
-    "n_first": 357,
-    "n_second": 233,
-    "markets_ok": 1.0,
-    "pf_double_costs": 1.489,
-    "beats_hold": 0.0,
-    "neighbours_ok": 1.0,
-    "soft": [
-     "buy_and_hold"
-    ]
-   },
-   "cause": "buy_and_hold"
-  },
-  {
-   "id": "L-f13c5ce",
-   "name": "Buy RSI(3) under 10, above 200-day avg, hold 20 days",
-   "rules": [
-    "Buy at the next open when the 3-day RSI closes under 10",
-    "only while the price is above its 200-day average",
-    "Sell at the open 20 days later",
-    "Safety stop 3 daily ranges under the entry (never more than 15%)"
-   ],
-   "group": "real_assets",
-   "group_name": "Gold, oil and bonds",
-   "spec": {
-    "g": "real_assets",
-    "e": [
-     "rsi_low",
-     3,
-     10
-    ],
-    "f": [
-     "above_sma",
-     200
-    ],
-    "x": [
-     "hold",
-     20
-    ]
-   },
-   "found": "2026-12-15T10:22:48Z",
-   "stats": {
-    "n": 177,
-    "pf": 1.891,
-    "avg": 0.01272,
-    "t": 2.87,
-    "win": 0.565,
-    "pf_first": 1.992,
-    "pf_second": 1.758,
-    "n_first": 110,
-    "n_second": 67,
-    "markets_ok": 0.8,
-    "pf_double_costs": 1.706,
-    "beats_hold": 0.2,
-    "neighbours_ok": 1.0,
-    "soft": [
-     "buy_and_hold"
-    ]
-   },
-   "cause": "buy_and_hold"
-  },
-  {
-   "id": "L-3f0bcc3",
-   "name": "Buy RSI(5) under 25, above 100-day avg, hold 20 days",
-   "rules": [
-    "Buy at the next open when the 5-day RSI closes under 25",
-    "only while the price is above its 100-day average",
-    "Sell at the open 20 days later",
-    "Safety stop 3 daily ranges under the entry (never more than 15%)"
-   ],
-   "group": "canada",
-   "group_name": "Canadian stocks and ETFs",
-   "spec": {
-    "g": "canada",
-    "e": [
-     "rsi_low",
-     5,
-     25
-    ],
-    "f": [
-     "above_sma",
-     100
-    ],
-    "x": [
-     "hold",
-     20
-    ]
-   },
-   "found": "2026-12-15T10:22:48Z",
-   "stats": {
-    "n": 463,
-    "pf": 1.706,
-    "avg": 0.01141,
-    "t": 4.53,
-    "win": 0.557,
-    "pf_first": 1.821,
-    "pf_second": 1.544,
-    "n_first": 273,
-    "n_second": 190,
-    "markets_ok": 1.0,
-    "pf_double_costs": 1.551,
-    "beats_hold": 0.0,
-    "neighbours_ok": 0.86,
-    "soft": [
-     "buy_and_hold"
-    ]
-   },
-   "cause": "buy_and_hold"
   }
  ],
  "lessons": [
@@ -19473,6 +19474,71 @@
  ],
  "log": [
   {
+   "at": "2026-12-16T16:52:54Z",
+   "agent": "backtester",
+   "text": "Tested 160 new strategies this hour (28860 in all)."
+  },
+  {
+   "at": "2026-12-16T16:52:53Z",
+   "agent": "critic",
+   "text": "L-785e38b killed: could be luck (Buy RSI(3) under 10, above 100-day avg, stop 3 ATR, 2R target)"
+  },
+  {
+   "at": "2026-12-16T16:52:53Z",
+   "agent": "critic",
+   "text": "L-fb8c526 flagged (buy and hold does better): Buy RSI(5) under 15, above 200-day avg, stop 2 ATR, 2R target"
+  },
+  {
+   "at": "2026-12-16T16:52:52Z",
+   "agent": "critic",
+   "text": "L-864beab killed: loses money after costs (Buy cross over 20-day avg, out on RSI(2) over 80)"
+  },
+  {
+   "at": "2026-12-16T16:52:52Z",
+   "agent": "critic",
+   "text": "L-ff2d2e7 flagged (buy and hold does better): Buy RSI(5) under 15, above 200-day avg, stop 2 ATR, 3R target"
+  },
+  {
+   "at": "2026-12-16T16:52:51Z",
+   "agent": "critic",
+   "text": "L-e27f051 killed: loses money after costs (Buy RSI(2) under 30, above 50-day avg, hold 2 days)"
+  },
+  {
+   "at": "2026-12-16T16:52:50Z",
+   "agent": "critic",
+   "text": "L-a6b5653 killed: could be luck (Buy RSI(3) under 10, above 100-day avg, stop 2 ATR, 3R target)"
+  },
+  {
+   "at": "2026-12-16T16:52:50Z",
+   "agent": "critic",
+   "text": "L-0c3304f flagged (buy and hold does better): Buy RSI(3) under 10, above 200-day avg, out on RSI(5) over 80"
+  },
+  {
+   "at": "2026-12-16T16:52:49Z",
+   "agent": "critic",
+   "text": "L-d67ac3e killed: loses money after costs (Buy RSI(3) under 25, above 100-day avg, out above 5-day avg)"
+  },
+  {
+   "at": "2026-12-16T16:52:48Z",
+   "agent": "critic",
+   "text": "L-202dfba killed: loses money after costs (Buy RSI(3) under 20, above 50-day avg, stop 2 ATR, 2R target)"
+  },
+  {
+   "at": "2026-12-16T16:52:47Z",
+   "agent": "critic",
+   "text": "L-fcd3cdb killed: too few trades (Buy RSI(3) under 5, above 50-day avg, hold 1 days)"
+  },
+  {
+   "at": "2026-12-16T16:52:47Z",
+   "agent": "critic",
+   "text": "L-243cac3 killed: loses money after costs (Buy RSI(2) under 30, above 100-day avg, out on RSI(2) over 80)"
+  },
+  {
+   "at": "2026-12-16T16:52:47Z",
+   "agent": "critic",
+   "text": "L-c35a092 killed: loses money after costs (Buy 5 down days, above 50-day avg, stop 1.5 ATR, 2R target)"
+  },
+  {
    "at": "2026-12-16T15:53:06Z",
    "agent": "backtester",
    "text": "Tested 160 new strategies this hour (28700 in all)."
@@ -19806,71 +19872,6 @@
    "at": "2026-12-16T11:52:58Z",
    "agent": "critic",
    "text": "L-a00c249 killed: loses money after costs (Buy 120-day momentum turn, above 50-day avg, hold 1 days)"
-  },
-  {
-   "at": "2026-12-16T11:52:57Z",
-   "agent": "critic",
-   "text": "L-cabfca5 killed: loses money after costs (Buy RSI(5) under 15, out above 10-day avg)"
-  },
-  {
-   "at": "2026-12-16T11:52:57Z",
-   "agent": "critic",
-   "text": "L-8a155c3 killed: loses money after costs (Buy RSI(5) under 30, above 200-day avg, out on RSI(2) over 50)"
-  },
-  {
-   "at": "2026-12-16T11:52:57Z",
-   "agent": "critic",
-   "text": "L-03363cb killed: could be luck (Buy RSI(3) under 10, above 100-day avg, out on RSI(5) over 80)"
-  },
-  {
-   "at": "2026-12-16T10:52:44Z",
-   "agent": "backtester",
-   "text": "Tested 160 new strategies this hour (27900 in all)."
-  },
-  {
-   "at": "2026-12-16T10:52:44Z",
-   "agent": "critic",
-   "text": "L-558f360 killed: too few trades (Buy RSI(14) under 15, above 50-day avg, hold 10 days)"
-  },
-  {
-   "at": "2026-12-16T10:52:43Z",
-   "agent": "critic",
-   "text": "L-a388b0c killed: too few trades (Buy RSI(14) under 10, out on RSI(5) over 50)"
-  },
-  {
-   "at": "2026-12-16T10:52:42Z",
-   "agent": "critic",
-   "text": "L-75c8777 killed: could be luck (Buy RSI(14) under 20, trail 10-day low)"
-  },
-  {
-   "at": "2026-12-16T10:52:40Z",
-   "agent": "critic",
-   "text": "L-1fa953b killed: loses money after costs (Buy RSI(14) under 25, out on RSI(2) over 50)"
-  },
-  {
-   "at": "2026-12-16T10:52:39Z",
-   "agent": "critic",
-   "text": "L-ae6f087 killed: too few trades (Buy RSI(5) under 10, above 200-day avg, out on RSI(2) over 50)"
-  },
-  {
-   "at": "2026-12-16T10:52:39Z",
-   "agent": "critic",
-   "text": "L-e7ed7e1 passed all eight tests: Buy 20-day momentum turn, above 50-day avg, hold 20 days. A bot starts forward testing it with $10,000 of study money."
-  },
-  {
-   "at": "2026-12-16T10:52:38Z",
-   "agent": "critic",
-   "text": "L-94cde66 killed: too few trades (Buy RSI(5) under 10, above 100-day avg, stop 2 ATR, 1R target)"
-  },
-  {
-   "at": "2026-12-16T10:52:37Z",
-   "agent": "critic",
-   "text": "L-201a5dd killed: loses money after costs (Buy RSI(2) under 5, above 100-day avg, hold 5 days)"
-  },
-  {
-   "at": "2026-12-16T10:52:37Z",
-   "agent": "critic",
-   "text": "L-10bd10f killed: loses money after costs (Buy 60-day momentum turn, above 50-day avg, out on RSI(5) over 65)"
   }
  ],
  "bots": [
@@ -28999,22 +29000,27 @@
    "pos": {},
    "pend": {},
    "last": {
-    "GLD": "2026-12-14",
-    "SLV": "2026-12-14",
-    "USO": "2026-12-14",
-    "TLT": "2026-12-14",
-    "IEF": "2026-12-14"
+    "GLD": "2026-12-15",
+    "SLV": "2026-12-15",
+    "USO": "2026-12-15",
+    "TLT": "2026-12-15",
+    "IEF": "2026-12-15"
    },
    "trades": [],
    "n": 0,
    "wins": 0,
    "gain": 0.0,
    "loss": 0.0,
-   "curve": [],
+   "curve": [
+    [
+     "2026-12-15",
+     10000.0
+    ]
+   ],
    "status": "trading"
   }
  ],
- "runs": 173,
+ "runs": 174,
  "tests": [
   {
    "key": "few_trades",
@@ -29134,10 +29140,10 @@
  "research_on": true,
  "space": {
   "total": 31752,
-  "tested": 28700
+  "tested": 28860
  },
  "flags": {
-  "buy_and_hold": 8059,
+  "buy_and_hold": 8062,
   "luck": 24,
   "fragile": 1
  },
@@ -29145,7 +29151,7 @@
   "orders": [],
   "proven": [],
   "retired": [],
-  "updated": "2026-12-16T15:52:56Z",
+  "updated": "2026-12-16T16:52:47Z",
   "rules": {
    "trades": 30,
    "pf": 1.2
@@ -29393,17 +29399,17 @@
    11
   ],
   "us_sector|breakout|rsi_high": [
-   64,
+   65,
    0,
    0
   ],
   "crypto|boll_low|atr": [
-   95,
+   98,
    0,
    0
   ],
   "canada|roc_up|rsi_high": [
-   65,
+   66,
    0,
    0
   ],
@@ -29668,7 +29674,7 @@
    0
   ],
   "crypto|down_days|atr": [
-   91,
+   94,
    0,
    0
   ],
@@ -29703,7 +29709,7 @@
    189
   ],
   "crypto|ma_cross|atr": [
-   58,
+   60,
    0,
    0
   ],
@@ -29813,7 +29819,7 @@
    1
   ],
   "crypto|rsi_low|rsi_high": [
-   86,
+   88,
    0,
    0
   ],
@@ -29898,7 +29904,7 @@
    12
   ],
   "real_assets|ma_cross|atr": [
-   73,
+   74,
    0,
    0
   ],
@@ -29978,7 +29984,7 @@
    0
   ],
   "crypto|rsi_low|above_ma": [
-   132,
+   147,
    0,
    1
   ],
@@ -30023,7 +30029,7 @@
    25
   ],
   "crypto|rsi_low|hold": [
-   212,
+   224,
    0,
    1
   ],
@@ -30058,7 +30064,7 @@
    2
   ],
   "crypto|ma_cross|rsi_high": [
-   64,
+   66,
    0,
    0
   ],
@@ -30128,7 +30134,7 @@
    50
   ],
   "crypto|rsi_low|prev_high": [
-   94,
+   96,
    0,
    0
   ],
@@ -30143,7 +30149,7 @@
    33
   ],
   "crypto|ibs_low|atr": [
-   101,
+   104,
    0,
    0
   ],
@@ -30153,7 +30159,7 @@
    0
   ],
   "crypto|rsi_low|atr": [
-   97,
+   102,
    0,
    0
   ],
@@ -30333,7 +30339,7 @@
    36
   ],
   "crypto|n_low|atr": [
-   93,
+   100,
    0,
    0
   ],
@@ -30413,9 +30419,9 @@
    2
   ],
   "real_assets|rsi_low|atr": [
-   646,
+   683,
    5,
-   18
+   20
   ],
   "crypto|nr7|trail": [
    12,
@@ -30508,7 +30514,7 @@
    0
   ],
   "us_sector|roc_up|rsi_high": [
-   62,
+   63,
    0,
    0
   ],
@@ -30598,7 +30604,7 @@
    8
   ],
   "real_assets|breakout|rsi_high": [
-   64,
+   65,
    0,
    0
   ],
@@ -30658,7 +30664,7 @@
    4
   ],
   "real_assets|rsi_low|hold": [
-   425,
+   444,
    0,
    9
   ],
@@ -30668,7 +30674,7 @@
    0
   ],
   "crypto|rsi_low|trail": [
-   64,
+   68,
    0,
    0
   ],
@@ -30848,12 +30854,12 @@
    0
   ],
   "real_assets|rsi_low|rsi_high": [
-   450,
+   479,
    4,
-   7
+   8
   ],
   "real_assets|ma_cross|rsi_high": [
-   62,
+   65,
    0,
    0
   ],
@@ -30893,7 +30899,7 @@
    4
   ],
   "us_index|breakout|rsi_high": [
-   73,
+   74,
    0,
    0
   ],
@@ -30918,7 +30924,7 @@
    2
   ],
   "crypto|down_days|rsi_high": [
-   77,
+   78,
    0,
    0
   ],
@@ -31003,7 +31009,7 @@
    1
   ],
   "us_index|roc_up|rsi_high": [
-   65,
+   69,
    0,
    0
   ],
@@ -31058,7 +31064,7 @@
    0
   ],
   "crypto|roc_up|atr": [
-   73,
+   74,
    0,
    0
   ]
