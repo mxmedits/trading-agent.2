@@ -1,39 +1,39 @@
 {
  "version": 1,
  "started": "2026-12-08T15:12:33Z",
- "updated": "2026-12-16T06:48:05Z",
+ "updated": "2026-12-16T07:53:01Z",
  "funnel": {
-  "tested": 27260,
-  "dead": 19067,
-  "flagged": 8061,
+  "tested": 27420,
+  "dead": 19224,
+  "flagged": 8064,
   "passed": 132
  },
  "deaths": {
-  "few_trades": 3474,
-  "loses": 8940,
-  "luck": 5536,
+  "few_trades": 3497,
+  "loses": 9042,
+  "luck": 5566,
   "out_of_sample": 466,
   "one_market": 38,
-  "costs": 528,
-  "buy_and_hold": 85,
+  "costs": 529,
+  "buy_and_hold": 86,
   "fragile": 0
  },
  "agents": {
   "scout": {
-   "done": 27260,
-   "last": "2026-12-16T06:48:05Z"
+   "done": 27420,
+   "last": "2026-12-16T07:53:01Z"
   },
   "backtester": {
-   "done": 27260,
-   "last": "2026-12-16T06:48:05Z"
+   "done": 27420,
+   "last": "2026-12-16T07:53:01Z"
   },
   "critic": {
-   "done": 27260,
-   "last": "2026-12-16T06:48:05Z"
+   "done": 27420,
+   "last": "2026-12-16T07:53:01Z"
   },
   "forward": {
    "done": 8,
-   "last": "2026-12-16T06:47:52Z"
+   "last": "2026-12-16T07:52:49Z"
   },
   "mood": {
    "done": 8,
@@ -15775,6 +15775,151 @@
  ],
  "flagged": [
   {
+   "id": "L-5379939",
+   "name": "Buy RSI(5) under 15, above 200-day avg, out on RSI(5) over 50",
+   "rules": [
+    "Buy at the next open when the 5-day RSI closes under 15",
+    "only while the price is above its 200-day average",
+    "Sell at the next open after the 5-day RSI closes over 50 (or after 20 days)",
+    "Safety stop 3 daily ranges under the entry (never more than 15%)"
+   ],
+   "group": "real_assets",
+   "group_name": "Gold, oil and bonds",
+   "spec": {
+    "g": "real_assets",
+    "e": [
+     "rsi_low",
+     5,
+     15
+    ],
+    "f": [
+     "above_sma",
+     200
+    ],
+    "x": [
+     "rsi_high",
+     5,
+     50
+    ]
+   },
+   "found": "2026-12-16T07:53:00Z",
+   "stats": {
+    "n": 79,
+    "pf": 2.562,
+    "avg": 0.00904,
+    "t": 2.77,
+    "win": 0.684,
+    "pf_first": 1.462,
+    "pf_second": 11.846,
+    "n_first": 51,
+    "n_second": 28,
+    "markets_ok": 1.0,
+    "pf_double_costs": 2.092,
+    "beats_hold": 0.2,
+    "neighbours_ok": 0.86,
+    "soft": [
+     "buy_and_hold"
+    ]
+   },
+   "cause": "buy_and_hold"
+  },
+  {
+   "id": "L-c4a77a2",
+   "name": "Buy 50-day high, above 50-day avg, out on RSI(5) over 80",
+   "rules": [
+    "Buy at the next open when the close is the highest of the last 50 days",
+    "only while the price is above its 50-day average",
+    "Sell at the next open after the 5-day RSI closes over 80 (or after 20 days)",
+    "Safety stop 3 daily ranges under the entry (never more than 15%)"
+   ],
+   "group": "us_stocks",
+   "group_name": "Large US stocks",
+   "spec": {
+    "g": "us_stocks",
+    "e": [
+     "breakout",
+     50
+    ],
+    "f": [
+     "above_sma",
+     50
+    ],
+    "x": [
+     "rsi_high",
+     5,
+     80
+    ]
+   },
+   "found": "2026-12-16T07:52:57Z",
+   "stats": {
+    "n": 6437,
+    "pf": 1.175,
+    "avg": 0.00203,
+    "t": 4.29,
+    "win": 0.616,
+    "pf_first": 1.226,
+    "pf_second": 1.084,
+    "n_first": 3674,
+    "n_second": 2763,
+    "markets_ok": 0.75,
+    "pf_double_costs": 1.002,
+    "beats_hold": 0.0,
+    "neighbours_ok": 0.6,
+    "soft": [
+     "buy_and_hold"
+    ]
+   },
+   "cause": "buy_and_hold"
+  },
+  {
+   "id": "L-6260d0e",
+   "name": "Buy RSI(5) under 15, above 100-day avg, stop 3 ATR, 2R target",
+   "rules": [
+    "Buy at the next open when the 5-day RSI closes under 15",
+    "only while the price is above its 100-day average",
+    "Stop 3 daily ranges under the entry, take profit at 2 times that, or sell after 20 days"
+   ],
+   "group": "real_assets",
+   "group_name": "Gold, oil and bonds",
+   "spec": {
+    "g": "real_assets",
+    "e": [
+     "rsi_low",
+     5,
+     15
+    ],
+    "f": [
+     "above_sma",
+     100
+    ],
+    "x": [
+     "atr",
+     3.0,
+     2.0
+    ]
+   },
+   "found": "2026-12-16T07:52:50Z",
+   "stats": {
+    "n": 46,
+    "pf": 4.526,
+    "avg": 0.0235,
+    "t": 3.42,
+    "win": 0.696,
+    "pf_first": 5.011,
+    "pf_second": 3.301,
+    "n_first": 31,
+    "n_second": 15,
+    "markets_ok": 0.8,
+    "pf_double_costs": 3.928,
+    "beats_hold": 0.2,
+    "neighbours_ok": 0.78,
+    "soft": [
+     "buy_and_hold"
+    ]
+   },
+   "cause": "buy_and_hold"
+  },
+  {
    "id": "L-208b46e",
    "name": "Buy cross over 10-day avg, out on RSI(5) over 80",
    "rules": [
@@ -18486,144 +18631,6 @@
     ]
    },
    "cause": "buy_and_hold"
-  },
-  {
-   "id": "L-027ad99",
-   "name": "Buy RSI(3) under 30, stop 3 ATR, 2R target",
-   "rules": [
-    "Buy at the next open when the 3-day RSI closes under 30",
-    "Stop 3 daily ranges under the entry, take profit at 2 times that, or sell after 20 days"
-   ],
-   "group": "us_index",
-   "group_name": "US index ETFs",
-   "spec": {
-    "g": "us_index",
-    "e": [
-     "rsi_low",
-     3,
-     30
-    ],
-    "f": [
-     "none"
-    ],
-    "x": [
-     "atr",
-     3.0,
-     2.0
-    ]
-   },
-   "found": "2026-12-15T08:22:52Z",
-   "stats": {
-    "n": 1296,
-    "pf": 1.249,
-    "avg": 0.00497,
-    "t": 3.16,
-    "win": 0.542,
-    "pf_first": 1.134,
-    "pf_second": 1.471,
-    "n_first": 779,
-    "n_second": 517,
-    "markets_ok": 1.0,
-    "pf_double_costs": 1.142,
-    "beats_hold": 0.0,
-    "neighbours_ok": 1.0,
-    "soft": [
-     "buy_and_hold"
-    ]
-   },
-   "cause": "buy_and_hold"
-  },
-  {
-   "id": "L-fd8a59b",
-   "name": "Buy RSI(5) under 25, stop 3 ATR, 2R target",
-   "rules": [
-    "Buy at the next open when the 5-day RSI closes under 25",
-    "Stop 3 daily ranges under the entry, take profit at 2 times that, or sell after 20 days"
-   ],
-   "group": "us_index",
-   "group_name": "US index ETFs",
-   "spec": {
-    "g": "us_index",
-    "e": [
-     "rsi_low",
-     5,
-     25
-    ],
-    "f": [
-     "none"
-    ],
-    "x": [
-     "atr",
-     3.0,
-     2.0
-    ]
-   },
-   "found": "2026-12-15T08:22:52Z",
-   "stats": {
-    "n": 780,
-    "pf": 1.267,
-    "avg": 0.00574,
-    "t": 2.67,
-    "win": 0.551,
-    "pf_first": 1.225,
-    "pf_second": 1.342,
-    "n_first": 467,
-    "n_second": 313,
-    "markets_ok": 1.0,
-    "pf_double_costs": 1.167,
-    "beats_hold": 0.0,
-    "neighbours_ok": 1.0,
-    "soft": [
-     "buy_and_hold"
-    ]
-   },
-   "cause": "buy_and_hold"
-  },
-  {
-   "id": "L-892519a",
-   "name": "Buy RSI(2) under 10, hold 5 days",
-   "rules": [
-    "Buy at the next open when the 2-day RSI closes under 10",
-    "Sell at the open 5 days later",
-    "Safety stop 3 daily ranges under the entry (never more than 15%)"
-   ],
-   "group": "canada",
-   "group_name": "Canadian stocks and ETFs",
-   "spec": {
-    "g": "canada",
-    "e": [
-     "rsi_low",
-     2,
-     10
-    ],
-    "f": [
-     "none"
-    ],
-    "x": [
-     "hold",
-     5
-    ]
-   },
-   "found": "2026-12-15T08:22:51Z",
-   "stats": {
-    "n": 2452,
-    "pf": 1.17,
-    "avg": 0.00204,
-    "t": 2.76,
-    "win": 0.542,
-    "pf_first": 1.22,
-    "pf_second": 1.086,
-    "n_first": 1476,
-    "n_second": 976,
-    "markets_ok": 0.83,
-    "pf_double_costs": 1.003,
-    "beats_hold": 0.0,
-    "neighbours_ok": 1.0,
-    "soft": [
-     "buy_and_hold"
-    ]
-   },
-   "cause": "buy_and_hold"
   }
  ],
  "lessons": [
@@ -18998,6 +19005,71 @@
  ],
  "log": [
   {
+   "at": "2026-12-16T07:53:01Z",
+   "agent": "backtester",
+   "text": "Tested 160 new strategies this hour (27420 in all)."
+  },
+  {
+   "at": "2026-12-16T07:53:00Z",
+   "agent": "critic",
+   "text": "L-5379939 flagged (buy and hold does better): Buy RSI(5) under 15, above 200-day avg, out on RSI(5) over 50"
+  },
+  {
+   "at": "2026-12-16T07:53:00Z",
+   "agent": "critic",
+   "text": "L-704a990 killed: loses money after costs (Buy 120-day momentum turn, above 100-day avg, out on RSI(5) over 50)"
+  },
+  {
+   "at": "2026-12-16T07:52:58Z",
+   "agent": "critic",
+   "text": "L-97ff3c7 killed: loses money after costs (Buy close in bottom 0.3, above 200-day avg, out on RSI(5) over 65)"
+  },
+  {
+   "at": "2026-12-16T07:52:57Z",
+   "agent": "critic",
+   "text": "L-a7bbe73 killed: loses money after costs (Buy RSI(3) under 25, above 50-day avg, trail 5-day low)"
+  },
+  {
+   "at": "2026-12-16T07:52:57Z",
+   "agent": "critic",
+   "text": "L-c4a77a2 flagged (buy and hold does better): Buy 50-day high, above 50-day avg, out on RSI(5) over 80"
+  },
+  {
+   "at": "2026-12-16T07:52:55Z",
+   "agent": "critic",
+   "text": "L-c56009b killed: loses money after costs (Buy 20-day momentum turn, out on RSI(2) over 50)"
+  },
+  {
+   "at": "2026-12-16T07:52:54Z",
+   "agent": "critic",
+   "text": "L-46c8853 killed: loses money after costs (Buy cross over 50-day avg, above 50-day avg, out on RSI(2) over 65)"
+  },
+  {
+   "at": "2026-12-16T07:52:52Z",
+   "agent": "critic",
+   "text": "L-b691b7c killed: loses money after costs (Buy cross over 10-day avg, out on RSI(2) over 65)"
+  },
+  {
+   "at": "2026-12-16T07:52:50Z",
+   "agent": "critic",
+   "text": "L-6260d0e flagged (buy and hold does better): Buy RSI(5) under 15, above 100-day avg, stop 3 ATR, 2R target"
+  },
+  {
+   "at": "2026-12-16T07:52:50Z",
+   "agent": "critic",
+   "text": "L-0ac19db killed: loses money after costs (Buy RSI(3) under 20, out on RSI(2) over 65)"
+  },
+  {
+   "at": "2026-12-16T07:52:50Z",
+   "agent": "critic",
+   "text": "L-2b58394 killed: loses money after costs (Buy RSI(3) under 10, above 50-day avg, out on RSI(2) over 65)"
+  },
+  {
+   "at": "2026-12-16T07:52:50Z",
+   "agent": "critic",
+   "text": "L-ff2079f killed: could be luck (Buy RSI(3) under 15, above 200-day avg, out on RSI(5) over 65)"
+  },
+  {
    "at": "2026-12-16T06:48:05Z",
    "agent": "backtester",
    "text": "Tested 160 new strategies this hour (27260 in all)."
@@ -19331,71 +19403,6 @@
    "at": "2026-12-16T02:22:52Z",
    "agent": "backtester",
    "text": "Tested 160 new strategies this hour (26460 in all)."
-  },
-  {
-   "at": "2026-12-16T02:22:52Z",
-   "agent": "critic",
-   "text": "L-449803e passed all eight tests: Buy RSI(3) under 5, above 200-day avg, out on RSI(2) over 65. A bot starts forward testing it with $10,000 of study money."
-  },
-  {
-   "at": "2026-12-16T02:22:52Z",
-   "agent": "critic",
-   "text": "L-5573b18 killed: could be luck (Buy cross over 20-day avg, above 100-day avg, out on RSI(5) over 80)"
-  },
-  {
-   "at": "2026-12-16T02:22:51Z",
-   "agent": "critic",
-   "text": "L-473abd4 killed: loses money after costs (Buy 120-day momentum turn, above 100-day avg, stop 3 ATR, 1R target)"
-  },
-  {
-   "at": "2026-12-16T02:22:50Z",
-   "agent": "critic",
-   "text": "L-a02fe84 killed: could be luck (Buy RSI(2) under 30, above 200-day avg, stop 3 ATR, 2R target)"
-  },
-  {
-   "at": "2026-12-16T02:22:49Z",
-   "agent": "critic",
-   "text": "L-6695acb killed: could be luck (Buy RSI(2) under 30, above 100-day avg, stop 3 ATR, 3R target)"
-  },
-  {
-   "at": "2026-12-16T02:22:48Z",
-   "agent": "critic",
-   "text": "L-e595482 killed: loses money after costs (Buy 20-day momentum turn, hold 3 days)"
-  },
-  {
-   "at": "2026-12-16T02:22:47Z",
-   "agent": "critic",
-   "text": "L-8d7c942 killed: could be luck (Buy cross over 50-day avg, above 50-day avg, hold 20 days)"
-  },
-  {
-   "at": "2026-12-16T02:22:46Z",
-   "agent": "critic",
-   "text": "L-25b69e9 flagged (buy and hold does better): Buy 60-day momentum turn, above 50-day avg, stop 3 ATR, 1R target"
-  },
-  {
-   "at": "2026-12-16T02:22:46Z",
-   "agent": "critic",
-   "text": "L-83bc5e0 flagged (buy and hold does better): Buy 20-day momentum turn, above 50-day avg, stop 1.5 ATR, 3R target"
-  },
-  {
-   "at": "2026-12-16T02:22:46Z",
-   "agent": "critic",
-   "text": "L-6ff05b3 killed: loses money after costs (Buy close in bottom 0.2, above 200-day avg, out on RSI(2) over 50)"
-  },
-  {
-   "at": "2026-12-16T02:22:46Z",
-   "agent": "critic",
-   "text": "L-cf3991f killed: loses money after costs (Buy RSI(14) under 30, stop 2 ATR, 2R target)"
-  },
-  {
-   "at": "2026-12-16T02:22:46Z",
-   "agent": "critic",
-   "text": "L-13c7d90 killed: could be luck (Buy RSI(5) under 20, above 100-day avg, stop 1.5 ATR, 1R target)"
-  },
-  {
-   "at": "2026-12-16T01:22:39Z",
-   "agent": "backtester",
-   "text": "Tested 160 new strategies this hour (26300 in all)."
   }
  ],
  "bots": [
@@ -19581,12 +19588,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -19624,6 +19631,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -19811,12 +19822,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -19854,6 +19865,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -19884,12 +19899,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -19927,6 +19942,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -19957,12 +19976,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -20000,6 +20019,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -20030,12 +20053,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -20073,6 +20096,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -20102,12 +20129,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -20145,6 +20172,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -20175,12 +20206,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -20218,6 +20249,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -20247,12 +20282,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -20291,6 +20326,10 @@
     [
      "2026-12-14",
      10000.0
+    ],
+    [
+     "2026-12-15",
+     10000.0
     ]
    ],
    "status": "trading"
@@ -20314,7 +20353,7 @@
    "group": "crypto",
    "start": "2026-12-08T15:46:41Z",
    "cash": 6666.666666666667,
-   "equity": 9855.668529993349,
+   "equity": 9799.754872270289,
    "pos": {
     "BTC-USD": {
      "d": "2026-12-12",
@@ -20323,8 +20362,8 @@
      "stop": 39890.878515625,
      "tgt": null,
      "i0": 4469,
-     "held": 3,
-     "last": 45696.640625
+     "held": 4,
+     "last": 44234.39453125
     },
     "ETH-USD": {
      "d": "2026-12-12",
@@ -20333,18 +20372,18 @@
      "stop": 1231.3332214355469,
      "tgt": null,
      "i0": 3320,
-     "held": 3,
-     "last": 1383.436767578125
+     "held": 4,
+     "last": 1379.5850830078125
     }
    },
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -20383,6 +20422,10 @@
     [
      "2026-12-14",
      9855.67
+    ],
+    [
+     "2026-12-15",
+     9799.75
     ]
    ],
    "status": "trading"
@@ -20412,12 +20455,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -20455,6 +20498,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -20484,12 +20531,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -20527,6 +20574,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -20557,12 +20608,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -20600,6 +20651,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -20629,12 +20684,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -20672,6 +20727,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -20702,12 +20761,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -20745,6 +20804,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -20775,12 +20838,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -20818,6 +20881,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -20847,12 +20914,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -20890,6 +20957,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -20920,12 +20991,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -20963,6 +21034,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -20992,12 +21067,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -21035,6 +21110,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -21066,12 +21145,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -21109,6 +21188,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -21138,12 +21221,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -21181,6 +21264,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -21210,12 +21297,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -21253,6 +21340,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -21283,12 +21374,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -21326,6 +21417,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -21357,12 +21452,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -21400,6 +21495,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -21430,12 +21529,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -21473,6 +21572,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -21503,12 +21606,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -21546,6 +21649,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -21576,12 +21683,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -21619,6 +21726,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -21649,12 +21760,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -21692,6 +21803,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -21721,12 +21836,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -21764,6 +21879,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -21794,12 +21913,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -21837,6 +21956,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -21867,12 +21990,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -21910,6 +22033,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -21939,12 +22066,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -21982,6 +22109,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -22012,12 +22143,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -22055,6 +22186,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -22085,12 +22220,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -22128,6 +22263,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -22159,12 +22298,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -22203,6 +22342,10 @@
     [
      "2026-12-14",
      10000.0
+    ],
+    [
+     "2026-12-15",
+     10000.0
     ]
    ],
    "status": "trading"
@@ -22232,12 +22375,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -22271,6 +22414,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -22300,12 +22447,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -22339,6 +22486,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -22370,12 +22521,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -22409,6 +22560,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -22439,12 +22594,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -22478,6 +22633,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -22508,12 +22667,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -22547,6 +22706,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -22576,12 +22739,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -22615,6 +22778,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -22645,12 +22812,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -22684,6 +22851,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -22714,12 +22885,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -22753,6 +22924,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -22783,12 +22958,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -22822,6 +22997,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -22914,12 +23093,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -22953,6 +23132,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -22982,12 +23165,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -23021,6 +23204,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -23051,12 +23238,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -23090,6 +23277,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -23120,12 +23311,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -23159,6 +23350,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -23253,12 +23448,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -23292,6 +23487,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -23322,12 +23521,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -23361,6 +23560,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -23456,12 +23659,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -23495,6 +23698,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -23526,12 +23733,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -23565,6 +23772,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -23676,12 +23887,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -23715,6 +23926,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -23745,12 +23960,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -23784,6 +23999,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -23815,12 +24034,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -23855,6 +24074,10 @@
     [
      "2026-12-14",
      10000.0
+    ],
+    [
+     "2026-12-15",
+     10000.0
     ]
    ],
    "status": "trading"
@@ -23885,12 +24108,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -23920,6 +24143,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -24010,12 +24237,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -24045,6 +24272,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -24076,12 +24307,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -24111,6 +24342,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -24142,12 +24377,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -24177,6 +24412,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -24267,12 +24506,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -24302,6 +24541,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -24333,12 +24576,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -24368,6 +24611,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -24399,12 +24646,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -24434,6 +24681,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -24465,12 +24716,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -24500,6 +24751,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -24530,12 +24785,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -24565,6 +24820,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -24595,12 +24854,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -24630,6 +24889,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -24661,12 +24924,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -24696,6 +24959,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -24726,12 +24993,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -24761,6 +25028,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -24852,12 +25123,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -24887,6 +25158,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -24918,12 +25193,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -24953,6 +25228,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -24984,12 +25263,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -25019,6 +25298,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -25049,12 +25332,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -25084,6 +25367,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -25114,12 +25401,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -25149,6 +25436,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -25180,12 +25471,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -25215,6 +25506,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -25244,12 +25539,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -25279,6 +25574,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -25309,12 +25608,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -25344,6 +25643,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -25375,12 +25678,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -25410,6 +25713,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -25441,12 +25748,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -25476,6 +25783,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -25507,12 +25818,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -25542,6 +25853,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -25571,12 +25886,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -25606,6 +25921,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -25637,12 +25956,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -25672,6 +25991,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -25702,12 +26025,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -25737,6 +26060,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -25768,12 +26095,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -25803,6 +26130,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -25890,12 +26221,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -25925,6 +26256,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -25955,12 +26290,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -25990,6 +26325,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -26021,12 +26360,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -26052,6 +26391,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -26083,12 +26426,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -26114,6 +26457,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -26144,12 +26491,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -26175,6 +26522,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -26206,12 +26557,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -26237,6 +26588,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -26268,12 +26623,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -26299,6 +26654,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -26330,12 +26689,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -26361,6 +26720,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -26788,12 +27151,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -26815,6 +27178,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -27004,12 +27371,12 @@
    "pos": {},
    "pend": {},
    "last": {
-    "BTC-USD": "2026-12-14",
-    "ETH-USD": "2026-12-14",
-    "SOL-USD": "2026-12-14",
-    "XRP-USD": "2026-12-14",
-    "ADA-USD": "2026-12-14",
-    "DOGE-USD": "2026-12-14"
+    "BTC-USD": "2026-12-15",
+    "ETH-USD": "2026-12-15",
+    "SOL-USD": "2026-12-15",
+    "XRP-USD": "2026-12-15",
+    "ADA-USD": "2026-12-15",
+    "DOGE-USD": "2026-12-15"
    },
    "trades": [],
    "n": 0,
@@ -27027,6 +27394,10 @@
     ],
     [
      "2026-12-14",
+     10000.0
+    ],
+    [
+     "2026-12-15",
      10000.0
     ]
    ],
@@ -27970,7 +28341,7 @@
    "status": "trading"
   }
  ],
- "runs": 164,
+ "runs": 165,
  "tests": [
   {
    "key": "few_trades",
@@ -28090,10 +28461,10 @@
  "research_on": true,
  "space": {
   "total": 31752,
-  "tested": 27260
+  "tested": 27420
  },
  "flags": {
-  "buy_and_hold": 8036,
+  "buy_and_hold": 8039,
   "luck": 24,
   "fragile": 1
  },
@@ -28101,7 +28472,7 @@
   "orders": [],
   "proven": [],
   "retired": [],
-  "updated": "2026-12-16T06:47:52Z",
+  "updated": "2026-12-16T07:52:49Z",
   "rules": {
    "trades": 30,
    "pf": 1.2
@@ -28244,7 +28615,7 @@
    7
   ],
   "crypto|n_low|rsi_high": [
-   69,
+   72,
    0,
    0
   ],
@@ -28324,7 +28695,7 @@
    11
   ],
   "crypto|boll_low|hold": [
-   65,
+   66,
    0,
    0
   ],
@@ -28349,7 +28720,7 @@
    0
   ],
   "crypto|boll_low|atr": [
-   75,
+   76,
    0,
    0
   ],
@@ -28404,7 +28775,7 @@
    11
   ],
   "real_assets|roc_up|rsi_high": [
-   55,
+   57,
    0,
    0
   ],
@@ -28444,7 +28815,7 @@
    4
   ],
   "real_assets|ibs_low|rsi_high": [
-   63,
+   68,
    0,
    0
   ],
@@ -28619,7 +28990,7 @@
    0
   ],
   "crypto|down_days|atr": [
-   68,
+   69,
    0,
    0
   ],
@@ -28654,7 +29025,7 @@
    189
   ],
   "crypto|ma_cross|atr": [
-   46,
+   47,
    0,
    0
   ],
@@ -28764,7 +29135,7 @@
    1
   ],
   "crypto|rsi_low|rsi_high": [
-   71,
+   72,
    0,
    0
   ],
@@ -28829,7 +29200,7 @@
    43
   ],
   "real_assets|roc_up|hold": [
-   53,
+   54,
    0,
    0
   ],
@@ -28849,7 +29220,7 @@
    12
   ],
   "real_assets|ma_cross|atr": [
-   56,
+   59,
    0,
    0
   ],
@@ -28974,7 +29345,7 @@
    25
   ],
   "crypto|rsi_low|hold": [
-   98,
+   111,
    0,
    1
   ],
@@ -29009,7 +29380,7 @@
    2
   ],
   "crypto|ma_cross|rsi_high": [
-   52,
+   53,
    0,
    0
   ],
@@ -29029,12 +29400,12 @@
    128
   ],
   "us_sector|ma_cross|rsi_high": [
-   48,
+   49,
    0,
    0
   ],
   "crypto|boll_low|rsi_high": [
-   62,
+   63,
    0,
    0
   ],
@@ -29079,7 +29450,7 @@
    50
   ],
   "crypto|rsi_low|prev_high": [
-   68,
+   73,
    0,
    0
   ],
@@ -29094,7 +29465,7 @@
    33
   ],
   "crypto|ibs_low|atr": [
-   71,
+   76,
    0,
    0
   ],
@@ -29104,7 +29475,7 @@
    0
   ],
   "crypto|rsi_low|atr": [
-   74,
+   75,
    0,
    0
   ],
@@ -29194,7 +29565,7 @@
    10
   ],
   "crypto|ibs_low|hold": [
-   69,
+   70,
    0,
    0
   ],
@@ -29284,7 +29655,7 @@
    36
   ],
   "crypto|n_low|atr": [
-   72,
+   74,
    0,
    0
   ],
@@ -29364,9 +29735,9 @@
    2
   ],
   "real_assets|rsi_low|atr": [
-   390,
+   406,
    3,
-   6
+   7
   ],
   "crypto|nr7|trail": [
    12,
@@ -29459,7 +29830,7 @@
    0
   ],
   "us_sector|roc_up|rsi_high": [
-   50,
+   52,
    0,
    0
   ],
@@ -29499,7 +29870,7 @@
    0
   ],
   "crypto|breakout|rsi_high": [
-   48,
+   51,
    0,
    0
   ],
@@ -29529,9 +29900,9 @@
    28
   ],
   "us_stocks|breakout|rsi_high": [
-   62,
+   78,
    0,
-   1
+   2
   ],
   "crypto|nr7|prev_high": [
    4,
@@ -29549,7 +29920,7 @@
    8
   ],
   "real_assets|breakout|rsi_high": [
-   48,
+   53,
    0,
    0
   ],
@@ -29609,7 +29980,7 @@
    4
   ],
   "real_assets|rsi_low|hold": [
-   287,
+   301,
    0,
    6
   ],
@@ -29619,7 +29990,7 @@
    0
   ],
   "crypto|rsi_low|trail": [
-   55,
+   56,
    0,
    0
   ],
@@ -29709,7 +30080,7 @@
    22
   ],
   "us_index|ma_cross|rsi_high": [
-   42,
+   45,
    0,
    0
   ],
@@ -29799,12 +30170,12 @@
    0
   ],
   "real_assets|rsi_low|rsi_high": [
-   199,
+   223,
    3,
-   3
+   4
   ],
   "real_assets|ma_cross|rsi_high": [
-   48,
+   49,
    0,
    0
   ],
@@ -29844,7 +30215,7 @@
    4
   ],
   "us_index|breakout|rsi_high": [
-   55,
+   57,
    0,
    0
   ],
@@ -29854,7 +30225,7 @@
    12
   ],
   "canada|breakout|rsi_high": [
-   56,
+   57,
    0,
    0
   ],
@@ -29869,7 +30240,7 @@
    2
   ],
   "crypto|down_days|rsi_high": [
-   59,
+   62,
    0,
    0
   ],
@@ -29899,12 +30270,12 @@
    0
   ],
   "real_assets|ibs_low|hold": [
-   71,
+   72,
    0,
    0
   ],
   "real_assets|breakout|hold": [
-   45,
+   48,
    0,
    0
   ],
@@ -29944,7 +30315,7 @@
    32
   ],
   "canada|ma_cross|rsi_high": [
-   54,
+   65,
    0,
    1
   ],
@@ -29954,7 +30325,7 @@
    1
   ],
   "us_index|roc_up|rsi_high": [
-   47,
+   49,
    0,
    0
   ],
@@ -30004,12 +30375,12 @@
    12
   ],
   "real_assets|rsi_low|trail": [
-   54,
+   56,
    0,
    0
   ],
   "crypto|roc_up|atr": [
-   61,
+   62,
    0,
    0
   ]
@@ -30039,7 +30410,7 @@
  "portfolio": {
   "bots": 132,
   "start": 1320000.0,
-  "equity": 1319997.42,
+  "equity": 1319941.51,
   "trades": 0,
   "open": 8
  }
